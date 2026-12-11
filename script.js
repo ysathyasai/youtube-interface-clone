@@ -279,22 +279,16 @@ document.addEventListener("DOMContentLoaded", () => {
   subscriptionsBtn.addEventListener("click", () => {
     setActiveTab("subscriptions");
     closeSidebar();
-    // Dummy content for subscriptions as actual API requires OAuth for user-specific data
-    subscriptionsContent.innerHTML = `<div class="center-content"><h2>Subscriptions</h2><p>Latest videos from channels you follow!</p></div>`;
   });
 
   libraryBtn.addEventListener("click", () => {
     setActiveTab("library");
     closeSidebar();
-    // Dummy content for library as actual API requires OAuth for user-specific data
-    libraryContent.innerHTML = `<div class="center-content"><h2>Library</h2><p>Your saved videos and playlists.</p></div>`;
   });
 
   historyBtn.addEventListener("click", () => {
     setActiveTab("history");
     closeSidebar();
-    // Dummy content for history as actual API requires OAuth for user-specific data
-    historyContent.innerHTML = `<div class="center-content"><h2>History</h2><p>Your history</p></div>`;
   });
 
   // Event listener for menu button to toggle sidebar
