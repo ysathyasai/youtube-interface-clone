@@ -16,6 +16,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Get references to tab content sections
   const homeContent = document.getElementById("home-content");
+  const homeResults = document.getElementById("home-results");
+  const resultsHeading = document.getElementById("search-results-heading");
+  const setSearchHeading = query => {
+    resultsHeading.textContent = query ? `Results for “${query}”` : '';
+    resultsHeading.hidden = !query;
+  };
   const trendingContent = document.getElementById("trending-content");
   const subscriptionsContent = document.getElementById("subscriptions-content");
   const libraryContent = document.getElementById("library-content");
@@ -260,9 +266,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Event listeners for navigation buttons
   homeBtn.addEventListener("click", () => {
     setActiveTab("home");
+    setSearchHeading("");
     closeSidebar();
-    if (useSampleCatalog) renderSampleCards(homeContent, sampleCatalog);
-    else fetchYouTubeVideos(searchUrl("technology"), homeContent, "home");
+    if (useSampleCatalog) renderSampleCards(homeResults, sampleCatalog);
+    else fetchYouTubeVideos(searchUrl("technology"), homeResults, "home");
   });
 
   trendingBtn.addEventListener("click", () => {
@@ -318,12 +325,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const query = searchInput.value.trim();
     if (query) {
       setActiveTab("home");
+      setSearchHeading(query);
       closeSidebar(false);
       if (useSampleCatalog) {
         const term = query.toLowerCase();
-        renderSampleCards(homeContent, sampleCatalog.filter(video => video.title.toLowerCase().includes(term)));
+        renderSampleCards(homeResults, sampleCatalog.filter(video => video.title.toLowerCase().includes(term)));
       } else {
-        fetchYouTubeVideos(searchUrl(query), homeContent);
+        fetchYouTubeVideos(searchUrl(query), homeResults);
       }
     }
   });

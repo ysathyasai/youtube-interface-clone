@@ -111,8 +111,8 @@ test('Home and Search accept nested video IDs and request video-only results', a
   await setImmediate();
   assert.equal(app.urls.length, 2);
   assert.ok(app.urls.every(url => url.searchParams.get('type') === 'video'));
-  assert.equal(app.links('home-content').length, 1);
-  assert.ok(app.links('home-content').every(card => card.href === 'https://www.youtube.com/watch?v=searchAbc01'));
+  assert.equal(app.links('home-results').length, 1);
+  assert.ok(app.links('home-results').every(card => card.href === 'https://www.youtube.com/watch?v=searchAbc01'));
 });
 
 test('Non-video and missing IDs do not produce broken watch links', async () => {
@@ -123,7 +123,7 @@ test('Non-video and missing IDs do not produce broken watch links', async () => 
     {id: {videoId: 'validVideo1'}, snippet},
   ]});
   await setImmediate();
-  const cards = app.links('home-content');
+  const cards = app.links('home-results');
   assert.equal(cards.length, 1);
   assert.match(cards[0].href, /watch\?v=validVideo1/);
   assert.equal(app.errors.length, 0);
@@ -160,7 +160,7 @@ test('Newer Search wins over startup Home and earlier queries in the shared pane
   requests[0].finish('startupHome');
   await setImmediate();
 
-  const [card] = app.links('home-content');
+  const [card] = app.links('home-results');
   assert.match(card.href, /watch\?v=latestVideo/);
   assert.equal(app.errors.length, 0);
 });
@@ -173,7 +173,7 @@ test('Independent panes keep their own latest pending requests', async () => {
   requests[1].finish('trendDef001');
   requests[0].finish('startupHome');
   await setImmediate();
-  assert.match(app.links('home-content')[0].href, /watch\?v=latestVideo/);
+  assert.match(app.links('home-results')[0].href, /watch\?v=latestVideo/);
   assert.match(app.links('trending-content')[0].href, /watch\?v=trendDef001/);
 });
 
@@ -222,8 +222,8 @@ function demoCards(app, pane) {
 test('Default Home and Trending offer distinct labeled sample cards without an API request', () => {
   const app = setup({demo: true});
   assert.equal(app.urls.length, 0);
-  assert.match(app.get('home-content').children[0].textContent, /Sample videos/);
-  const home = demoCards(app, 'home-content');
+  assert.match(app.get('home-results').children[0].textContent, /Sample videos/);
+  const home = demoCards(app, 'home-results');
   assert.equal(home.length, 4);
   app.get('trending').click();
   const trending = demoCards(app, 'trending-content');
@@ -237,13 +237,13 @@ test('Keyless Search filters locally, reports no matches, and Home restores the 
   const app = setup({demo: true});
   app.get('search-input').value = '  c++  ';
   app.submitSearch();
-  assert.deepEqual(demoCards(app, 'home-content'), ['C++ vectors explained']);
+  assert.deepEqual(demoCards(app, 'home-results'), ['C++ vectors explained']);
   app.get('search-input').value = 'not a sample';
   app.submitSearch();
-  assert.match(app.get('home-content').children[0].textContent, /No sample videos match/);
-  assert.equal(demoCards(app, 'home-content').length, 0);
+  assert.match(app.get('home-results').children[0].textContent, /No sample videos match/);
+  assert.equal(demoCards(app, 'home-results').length, 0);
   app.get('home').click();
-  assert.equal(demoCards(app, 'home-content').length, 4);
+  assert.equal(demoCards(app, 'home-results').length, 4);
   assert.equal(app.urls.length, 0);
 });
 
@@ -251,7 +251,7 @@ test('Video titles and channel labels preserve angle brackets and quotes as lite
   const metadata = {...snippet, title: 'C++ vector<int> & "friends"', channelTitle: 'Code <Club> & Co.'};
   const app = setup({home: [{id: {videoId: 'sampleVideo'}, snippet: metadata}]});
   await setImmediate();
-  const [grid] = app.get('home-content').children;
+  const [grid] = app.get('home-results').children;
   const [card] = grid.children;
   const [link] = card.children;
   assert.ok(link, 'The watch card is built using DOM elements');
@@ -268,7 +268,7 @@ test('A video with only a medium thumbnail still renders alongside full results'
     {id: 'fullVideo', snippet},
   ]});
   await setImmediate();
-  const links = app.links('home-content');
+  const links = app.links('home-results');
   assert.deepEqual(links.map(link => new URL(link.href).searchParams.get('v')), ['mediumVideo', 'fullVideo']);
   assert.equal(links[0].children[0].children[0].src, '/medium.png');
   assert.equal(app.errors.length, 0);
@@ -281,7 +281,7 @@ test('Missing media and sparse metadata leave readable links and do not stop the
     {id: 'fullVideo', snippet},
   ]});
   await setImmediate();
-  const links = app.links('home-content');
+  const links = app.links('home-results');
   assert.equal(links.length, 3);
   for (const link of links.slice(0, 2)) {
     const [thumbnail, info] = link.children;
@@ -296,7 +296,7 @@ test('Missing media and sparse metadata leave readable links and do not stop the
   assert.equal(app.errors.length, 0);
 });
 
-const paneStatus = (app, pane = 'home-content') => app.get(pane).children[0]?.textContent;
+const paneStatus = (app, pane = 'home-results') => app.get(pane).children[0]?.textContent;
 
 test('Configured video panes distinguish loading from a successful empty result', async () => {
   const {app, requests} = setupDeferred();
@@ -304,7 +304,7 @@ test('Configured video panes distinguish loading from a successful empty result'
   requests[0].finishItems([]);
   await setImmediate();
   assert.equal(paneStatus(app), 'No videos found.');
-  assert.equal(app.links('home-content').length, 0);
+  assert.equal(app.links('home-results').length, 0);
   const invalid = setup({home: [{id: {playlistId: 'not-video'}, snippet}]});
   await setImmediate();
   assert.equal(paneStatus(invalid), 'No videos found.');
@@ -328,7 +328,7 @@ test('Configured video panes report HTTP, JSON, and network failure without expo
   requests[3].reject(new Error('fixture disconnected'));
   await setImmediate();
   assert.equal(paneStatus(app), 'Could not load videos. Please try again.');
-  assert.equal(app.links('home-content').length, 0);
+  assert.equal(app.links('home-results').length, 0);
 });
 
 test('A shared grid track and flexible content shell support narrow video panes', () => {
@@ -404,7 +404,7 @@ test('Home and Trending reuse only their own fresh results and re-fetch after ex
   app.get('home').click();
   app.get('trending').click();
   assert.equal(app.urls.length, 2);
-  assert.match(app.links('home-content')[0].href, /homeCached/);
+  assert.match(app.links('home-results')[0].href, /homeCached/);
   assert.match(app.links('trending-content')[0].href, /trendCached/);
   time += 1;
   app.get('home').click();
@@ -421,10 +421,10 @@ test('Home cache never serves Search or lets an older Search replace cached Home
   assert.equal(requests.length, 2);
   app.get('home').click();
   assert.equal(requests.length, 2);
-  assert.match(app.links('home-content')[0].href, /cacheHome/);
+  assert.match(app.links('home-results')[0].href, /cacheHome/);
   requests[1].finish('oldSearch');
   await setImmediate();
-  assert.match(app.links('home-content')[0].href, /cacheHome/);
+  assert.match(app.links('home-results')[0].href, /cacheHome/);
 });
 
 test('Failed configured feeds can be retried immediately', async () => {
@@ -435,7 +435,7 @@ test('Failed configured feeds can be retried immediately', async () => {
   assert.equal(requests.length, 2);
   requests[1].finish('retryHome');
   await setImmediate();
-  assert.match(app.links('home-content')[0].href, /retryHome/);
+  assert.match(app.links('home-results')[0].href, /retryHome/);
 });
 
 test('A new Search aborts the old same-pane request but leaves Trending running', async () => {
@@ -450,7 +450,7 @@ test('A new Search aborts the old same-pane request but leaves Trending running'
   requests[1].finish('trendResult');
   requests[2].finish('searchResult');
   await setImmediate();
-  assert.match(app.links('home-content')[0].href, /searchResult/);
+  assert.match(app.links('home-results')[0].href, /searchResult/);
   assert.match(app.links('trending-content')[0].href, /trendResult/);
   assert.equal(app.timers.size, 0);
 });
@@ -464,12 +464,12 @@ test('A timed-out request leaves loading, cannot render a late result, and can b
   assert.equal(paneStatus(app), 'Video request timed out. Please try again.');
   requests[0].finish('lateResult');
   await setImmediate();
-  assert.equal(app.links('home-content').length, 0);
+  assert.equal(app.links('home-results').length, 0);
   assert.equal(paneStatus(app), 'Video request timed out. Please try again.');
   search('retry query');
   requests[1].finish('retryResult');
   await setImmediate();
-  assert.match(app.links('home-content')[0].href, /retryResult/);
+  assert.match(app.links('home-results')[0].href, /retryResult/);
   assert.equal(app.timers.size, 0);
 });
 
@@ -479,7 +479,7 @@ test('Later video imagery loads lazily after four valid cards and reserves space
     ...Array.from({length: 6}, (_, i) => ({id: 'fixtureVideo' + i, snippet})),
   ]});
   await setImmediate();
-  const links = app.links('home-content');
+  const links = app.links('home-results');
   assert.equal(links.length, 6);
   for (const [index, link] of links.entries()) {
     const preview = link.children[0].children[0];
@@ -492,7 +492,7 @@ test('A video card has one decorative preview and no bogus channel photo', async
   const metadata = {...snippet, thumbnails: {high: {url: '/large.png'}, default: {url: '/small.png'}}};
   const app = setup({home: [{id: 'catalogVideo', snippet: metadata}]});
   await setImmediate();
-  const [link] = app.links('home-content');
+  const [link] = app.links('home-results');
   const [preview, info] = link.children;
   assert.equal(info.children.length, 1);
   assert.equal(info.children[0].children[1].textContent, 'Fixture channel');
@@ -503,7 +503,7 @@ test('A video card has one decorative preview and no bogus channel photo', async
 test('A failed thumbnail becomes a local placeholder without replacing its watch link', async () => {
   const app = setup({home: [{id: 'fixtureVideo', snippet}, {id: 'otherVideo', snippet}]});
   await setImmediate();
-  const [link, sibling] = app.links('home-content');
+  const [link, sibling] = app.links('home-results');
   const [thumbnail, info] = link.children;
   const [preview] = thumbnail.children;
   assert.equal(preview.src, '/fixture.png');
@@ -546,4 +546,37 @@ test('The demo shell has a local unofficial wordmark and no remote style or imag
   assert.doesNotMatch(html, /<(?:link|img|script)\b[^>]+(?:src|href)="(?:https?:)?\/\//i);
   assert.doesNotMatch(html, /material-icons/);
   assert.doesNotMatch(css, /(?:url\(\s*['"]?|@import\s+['"])(?:https?:)?\/\//i);
+});
+
+test('Sample Search keeps the submitted query visible as literal text until returning Home', () => {
+  const app = setup({demo: true});
+  const heading = app.get('search-results-heading');
+  assert.equal(heading.hidden, true);
+  app.get('search-input').value = '  C++ <T> & café  ';
+  app.submitSearch();
+  assert.equal(heading.hidden, false);
+  assert.equal(heading.textContent, 'Results for “C++ <T> & café”');
+  app.get('search-input').value = 'unsent edit';
+  assert.equal(heading.textContent, 'Results for “C++ <T> & café”');
+  app.get('home').click();
+  assert.equal(heading.hidden, true);
+  assert.equal(heading.textContent, '');
+});
+
+test('Configured Search retains the latest submitted heading across response ordering', async () => {
+  const {app, requests, search} = setupDeferred();
+  search('first fixture');
+  search('second fixture');
+  const heading = app.get('search-results-heading');
+  assert.equal(heading.textContent, 'Results for “second fixture”');
+  requests[2].finish('secondResult');
+  requests[1].finish('firstResult');
+  await setImmediate();
+  assert.equal(heading.textContent, 'Results for “second fixture”');
+  assert.equal(heading.hidden, false);
+  app.get('home').click();
+  assert.equal(heading.hidden, true);
+  requests[3].finish('homeResult');
+  await setImmediate();
+  assert.equal(heading.hidden, true);
 });
