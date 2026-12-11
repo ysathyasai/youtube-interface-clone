@@ -23,7 +23,7 @@ class Element {
   click() { this.handlers.click?.(); }
 }
 
-function setup({home = [], trending = []} = {}) {
+function setup({home = [], trending = [], respond} = {}) {
   const elements = new Map();
   const urls = [];
   const errors = [];
@@ -45,6 +45,7 @@ function setup({home = [], trending = []} = {}) {
     fetch: async input => {
       const url = new URL(input);
       urls.push(url);
+      if (respond) return respond(url);
       return {ok: true, json: async () => ({items: url.pathname.endsWith('/videos') ? trending : home})};
     },
   });
@@ -86,4 +87,61 @@ test('Non-video and missing IDs do not produce broken watch links', async () => 
   assert.equal(cards.length, 1);
   assert.match(cards[0], /watch\?v=validVideo1/);
   assert.equal(app.errors.length, 0);
+});
+
+function setupDeferred() {
+  const requests = [];
+  const respond = url => new Promise((resolve, reject) => {
+    requests.push({
+      url,
+      reject,
+      finish(id) { resolve({ok: true, json: async () => ({items: [{id: {videoId: id}, snippet}]})}); },
+    });
+  });
+  const app = setup({respond});
+  const search = query => {
+    app.get('search-input').value = query;
+    app.get('search-button').click();
+  };
+  return {app, requests, search};
+}
+
+test('Newer Search wins over startup Home and earlier queries in the shared pane', async () => {
+  const {app, requests, search} = setupDeferred();
+  search('old query');
+  search('new query');
+  assert.equal(requests.length, 3);
+  requests[2].finish('latestVideo');
+  await setImmediate();
+  requests[1].finish('oldSearch01');
+  requests[0].finish('startupHome');
+  await setImmediate();
+
+  const [card] = app.markup('home-content');
+  assert.match(card, /watch\?v=latestVideo/);
+  assert.equal(app.errors.length, 0);
+});
+
+test('Independent panes keep their own latest pending requests', async () => {
+  const {app, requests, search} = setupDeferred();
+  app.get('trending').click();
+  search('current');
+  requests[2].finish('latestVideo');
+  requests[1].finish('trendDef001');
+  requests[0].finish('startupHome');
+  await setImmediate();
+  assert.match(app.markup('home-content')[0], /watch\?v=latestVideo/);
+  assert.match(app.markup('trending-content')[0], /watch\?v=trendDef001/);
+});
+
+test('An older failed request does not report an error for the current pane request', async () => {
+  const {app, requests, search} = setupDeferred();
+  search('current');
+  requests[0].reject(new Error('Old request failed'));
+  await setImmediate();
+  assert.equal(app.errors.length, 0);
+  requests[1].reject(new Error('Current request failed'));
+  await setImmediate();
+  assert.equal(app.errors.length, 1);
+  assert.equal(app.errors[0][1].message, 'Current request failed');
 });

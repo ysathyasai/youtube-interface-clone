@@ -33,12 +33,20 @@ document.addEventListener("DOMContentLoaded", () => {
   // YouTube API key
   const apiKey = "USE_YOUR_API_KEY";
 
-  // Function to fetch YouTube videos and display them
+  // Home and Search share a pane; an earlier response must not replace a newer one.
+  const latestRequestByPane = new WeakMap();
   const fetchYouTubeVideos = (url, contentElement) => {
+    const request = Symbol();
+    latestRequestByPane.set(contentElement, request);
+
     fetch(url)
       .then(response => response.json())
-      .then(data => displayVideos(data.items, contentElement))
-      .catch(error => console.error('Error fetching YouTube videos:', error));
+      .then(data => {
+        if (latestRequestByPane.get(contentElement) === request) displayVideos(data.items, contentElement);
+      })
+      .catch(error => {
+        if (latestRequestByPane.get(contentElement) === request) console.error('Error fetching YouTube videos:', error);
+      });
   };
 
   // Function to display videos in the content element
