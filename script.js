@@ -84,11 +84,21 @@ document.addEventListener("DOMContentLoaded", () => {
     return status;
   };
 
+  // Only fixed Home and Trending feeds use this two-entry, page-local cache.
+  const feedCache = new Map();
+  const feedFreshnessMs = 60_000;
+
   // Home and Search share a pane; an earlier response must not replace a newer one.
   const latestRequestByPane = new WeakMap();
-  const fetchYouTubeVideos = async (url, contentElement) => {
+  const fetchYouTubeVideos = async (url, contentElement, feed) => {
     const request = Symbol();
     latestRequestByPane.set(contentElement, request);
+    const cached = feed && feedCache.get(feed);
+    if (cached && performance.now() < cached.expiresAt) {
+      if (!displayVideos(cached.items, contentElement)) showVideoStatus(contentElement, 'No videos found.');
+      return;
+    }
+    if (feed) feedCache.delete(feed);
     const status = showVideoStatus(contentElement, 'Loading videos…');
 
     try {
@@ -99,6 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (latestRequestByPane.get(contentElement) !== request) return;
       if (!Array.isArray(data?.items)) throw new Error('Invalid video response');
       if (!displayVideos(data.items, contentElement)) status.textContent = 'No videos found.';
+      if (feed) feedCache.set(feed, {items: data.items, expiresAt: performance.now() + feedFreshnessMs});
     } catch {
       if (latestRequestByPane.get(contentElement) === request) {
         status.textContent = 'Could not load videos. Please try again.';
@@ -232,7 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setActiveTab("home");
     closeSidebar();
     if (useSampleCatalog) renderSampleCards(homeContent, sampleCatalog);
-    else fetchYouTubeVideos(searchUrl("technology"), homeContent);
+    else fetchYouTubeVideos(searchUrl("technology"), homeContent, "home");
   });
 
   trendingBtn.addEventListener("click", () => {
@@ -243,7 +254,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=10&regionCode=US&key=${apiKey}`;
-    fetchYouTubeVideos(url, trendingContent);
+    fetchYouTubeVideos(url, trendingContent, "trending");
   });
 
   subscriptionsBtn.addEventListener("click", () => {

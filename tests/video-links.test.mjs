@@ -32,7 +32,7 @@ class Element {
   click() { this.handlers.click?.(); }
 }
 
-function setup({home = [], trending = [], respond, demo = false} = {}) {
+function setup({home = [], trending = [], respond, demo = false, now = () => 0} = {}) {
   const elements = new Map();
   const urls = [];
   const errors = [];
@@ -51,7 +51,7 @@ function setup({home = [], trending = [], respond, demo = false} = {}) {
   const source = demo ? script : script.replace(
     'const apiKey = "USE_YOUR_API_KEY";', 'const apiKey = "fixture-key";');
   runInNewContext(source, {
-    document, URL,
+    document, URL, performance: {now},
     window: {addEventListener(name, listener) { windowHandlers[name] = listener; }},
     console: {error(...args) { errors.push(args); }},
     fetch: async input => {
@@ -113,7 +113,7 @@ test('Non-video and missing IDs do not produce broken watch links', async () => 
   assert.equal(app.errors.length, 0);
 });
 
-function setupDeferred() {
+function setupDeferred(options = {}) {
   const requests = [];
   const respond = url => new Promise((resolve, reject) => {
     requests.push({
@@ -124,7 +124,7 @@ function setupDeferred() {
       finish(id) { resolve({ok: true, json: async () => ({items: [{id: {videoId: id}, snippet}]})}); },
     });
   });
-  const app = setup({respond});
+  const app = setup({respond, ...options});
   const search = query => {
     app.get('search-input').value = query;
     app.submitSearch();
@@ -376,4 +376,49 @@ test('Escape gives an open Settings dialog priority and close restores the launc
   assert.equal(menu.getAttribute('aria-expanded'), 'true');
   dialog.close();
   assert.equal(settings.focused, 1);
+});
+
+test('Home and Trending reuse only their own fresh results and re-fetch after expiry', async () => {
+  let time = 1000;
+  const app = setup({home: [{id: 'homeCached', snippet}], trending: [{id: 'trendCached', snippet}], now: () => time});
+  await setImmediate();
+  app.get('trending').click();
+  await setImmediate();
+  assert.equal(app.urls.length, 2);
+  time += 59_999;
+  app.get('home').click();
+  app.get('trending').click();
+  assert.equal(app.urls.length, 2);
+  assert.match(app.links('home-content')[0].href, /homeCached/);
+  assert.match(app.links('trending-content')[0].href, /trendCached/);
+  time += 1;
+  app.get('home').click();
+  app.get('trending').click();
+  await setImmediate();
+  assert.equal(app.urls.length, 4);
+});
+
+test('Home cache never serves Search or lets an older Search replace cached Home', async () => {
+  const {app, requests, search} = setupDeferred();
+  requests[0].finish('cacheHome');
+  await setImmediate();
+  search('technology');
+  assert.equal(requests.length, 2);
+  app.get('home').click();
+  assert.equal(requests.length, 2);
+  assert.match(app.links('home-content')[0].href, /cacheHome/);
+  requests[1].finish('oldSearch');
+  await setImmediate();
+  assert.match(app.links('home-content')[0].href, /cacheHome/);
+});
+
+test('Failed configured feeds can be retried immediately', async () => {
+  const {app, requests} = setupDeferred();
+  requests[0].reject(new Error('offline fixture'));
+  await setImmediate();
+  app.get('home').click();
+  assert.equal(requests.length, 2);
+  requests[1].finish('retryHome');
+  await setImmediate();
+  assert.match(app.links('home-content')[0].href, /retryHome/);
 });
