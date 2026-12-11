@@ -138,6 +138,7 @@ test('Headless Chrome completes the keyless demo at a 320px viewport', {
     const url = 'http://127.0.0.1:' + server.address().port + '/';
     browser = spawn(chrome, [
       '--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking',
+      '--enable-features=NetworkServiceInProcess',
       '--no-first-run', '--no-default-browser-check', '--no-proxy-server', '--disable-crashpad-for-testing',
       '--user-data-dir=' + profile, '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0', 'about:blank',
     ], {stdio: ['ignore', 'ignore', 'pipe'], env: {...process.env, CHROME_LOG_FILE: join(profile, 'chrome.log')}});
