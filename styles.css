@@ -20,6 +20,8 @@ header {
   background-color: #fff;
   padding: 10px 20px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  min-height: 60px;
+  gap: 12px;
   position: sticky;
   top: 0;
   z-index: 1000;
@@ -31,19 +33,29 @@ header {
   cursor: pointer;
 }
 
+.header-left {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
 .logo img {
+  display: block;
   height: 24px;
 }
 
 .header-center {
   display: flex;
   align-items: center;
-  flex-grow: 1;
+  flex: 1 1 0;
+  min-width: 0;
   max-width: 600px;
 }
 
 .search-bar {
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   padding: 8px;
   border: 1px solid #ddd;
   border-radius: 2px 0 0 2px;
@@ -52,7 +64,12 @@ header {
 }
 
 .search-button {
-  padding: 8px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 34px;
+  padding: 6px;
   background-color: #f1f1f1;
   border: 1px solid #ddd;
   border-left: none;
@@ -60,8 +77,8 @@ header {
   cursor: pointer;
 }
 
-.search-button .material-icons {
-  font-size: 18px;
+.search-button svg {
+  display: block;
 }
 
 .icon {
@@ -76,7 +93,8 @@ header {
   background-color: #fff;
   padding: 20px 10px;
   position: fixed;
-  top: 56px;
+  top: 60px;
+  z-index: 10;
   bottom: 0;
   overflow-y: auto;
   box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
@@ -124,6 +142,7 @@ header {
 }
 
 .main-content {
+  min-width: 0;
   margin-left: 240px;
   padding: 20px;
   flex: 1;
@@ -169,11 +188,12 @@ header {
 
 .video-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 20px;
 }
 
 .video-card {
+  overflow-wrap: anywhere;
   background-color: #fff;
   border-radius: 8px;
   overflow: hidden;
@@ -188,6 +208,10 @@ header {
 .video-thumbnail img {
   width: 100%;
   border-radius: 8px 8px 0 0;
+}
+
+.video-info > div:last-child {
+  min-width: 0;
 }
 
 .video-info {
@@ -303,9 +327,6 @@ p {
   font-size: 0.875rem;
   margin: 0 0 1rem;
 }
-.sample-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-}
 .sample-card:hover {
   transform: none;
 }
@@ -329,4 +350,24 @@ p {
   background: #eef1f4;
   color: #364756;
   font-size: 0.875rem;
+}
+
+/* Keep the full feed width when navigation is an overlay. */
+@media (max-width: 900px) {
+  .main-content {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  header {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .header-right {
+    display: none;
+  }
+  .main-content {
+    padding: 12px;
+  }
 }

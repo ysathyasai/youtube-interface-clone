@@ -51,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
     pane.appendChild(status);
     if (!videos.length) return;
     const grid = document.createElement('div');
-    grid.classList.add('video-grid', 'sample-grid');
+    grid.classList.add('video-grid');
     for (const {title, channel, tag} of videos) {
       const card = document.createElement('article');
       card.classList.add('video-card', 'sample-card');
