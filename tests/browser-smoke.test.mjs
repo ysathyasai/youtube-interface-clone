@@ -129,6 +129,7 @@ test('Headless Chrome completes the keyless demo at a 320px viewport', {
   });
   const profile = await mkdtemp(join(tmpdir(), 'clone-smoke-'));
   let browser, session;
+  let chromeDiagnostics = "";
   try {
     await new Promise((resolve, reject) => {
       server.once('error', reject);
@@ -137,9 +138,11 @@ test('Headless Chrome completes the keyless demo at a 320px viewport', {
     const url = 'http://127.0.0.1:' + server.address().port + '/';
     browser = spawn(chrome, [
       '--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking',
-      '--no-first-run', '--no-default-browser-check', '--no-proxy-server',
+      '--no-first-run', '--no-default-browser-check', '--no-proxy-server', '--disable-crashpad-for-testing',
       '--user-data-dir=' + profile, '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0', 'about:blank',
-    ], {stdio: 'ignore'});
+    ], {stdio: ['ignore', 'ignore', 'pipe'], env: {...process.env, CHROME_LOG_FILE: join(profile, 'chrome.log')}});
+    browser.stderr.setEncoding('utf8');
+    browser.stderr.on('data', chunk => { chromeDiagnostics = (chromeDiagnostics + chunk).slice(-3000); });
     await once(browser, 'spawn');
     session = await devtools(profile);
     const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
@@ -157,6 +160,8 @@ test('Headless Chrome completes the keyless demo at a 320px viewport', {
       await delay(100);
     }
     assert.equal(result, 'OFFLINE_BROWSER_SMOKE_OK');
+  } catch (error) {
+    throw new Error(error.message + (chromeDiagnostics ? '\nChrome diagnostics:\n' + chromeDiagnostics : ''), {cause: error});
   } finally {
     session?.close();
     if (browser && browser.exitCode === null && browser.signalCode === null) {
