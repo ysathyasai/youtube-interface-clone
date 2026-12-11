@@ -1,0 +1,23 @@
+name: Offline interface tests
+on:
+  push:
+    branches: [version-2.0]
+  pull_request:
+    branches: [version-2.0]
+permissions:
+  contents: read
+jobs:
+  interface:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: '24'
+      - name: Run offline interface tests
+        run: node --test --test-reporter=tap tests/*.test.mjs
