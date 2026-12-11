@@ -110,6 +110,8 @@ function setupDeferred() {
     requests.push({
       url,
       reject,
+      finishResponse(response) { resolve(response); },
+      finishItems(items) { resolve({ok: true, json: async () => ({items})}); },
       finish(id) { resolve({ok: true, json: async () => ({items: [{id: {videoId: id}, snippet}]})}); },
     });
   });
@@ -154,11 +156,11 @@ test('An older failed request does not report an error for the current pane requ
   search('current');
   requests[0].reject(new Error('Old request failed'));
   await setImmediate();
-  assert.equal(app.errors.length, 0);
+  assert.equal(paneStatus(app), 'Loading videos…');
   requests[1].reject(new Error('Current request failed'));
   await setImmediate();
-  assert.equal(app.errors.length, 1);
-  assert.equal(app.errors[0][1].message, 'Current request failed');
+  assert.equal(paneStatus(app), 'Could not load videos. Please try again.');
+  assert.equal(app.errors.length, 0);
 });
 
 test('Search sends punctuation and Unicode as a single query value', async () => {
@@ -268,4 +270,39 @@ test('Missing media and sparse metadata leave readable links and do not stop the
   }
   assert.match(links[2].href, /watch\?v=fullVideo/);
   assert.equal(app.errors.length, 0);
+});
+
+const paneStatus = (app, pane = 'home-content') => app.get(pane).children[0]?.textContent;
+
+test('Configured video panes distinguish loading from a successful empty result', async () => {
+  const {app, requests} = setupDeferred();
+  assert.equal(paneStatus(app), 'Loading videos…');
+  requests[0].finishItems([]);
+  await setImmediate();
+  assert.equal(paneStatus(app), 'No videos found.');
+  assert.equal(app.links('home-content').length, 0);
+  const invalid = setup({home: [{id: {playlistId: 'not-video'}, snippet}]});
+  await setImmediate();
+  assert.equal(paneStatus(invalid), 'No videos found.');
+});
+
+test('Configured video panes report HTTP, JSON, and network failure without exposing provider details', async () => {
+  const {app, requests, search} = setupDeferred();
+  requests[0].finishResponse({ok: false, status: 403, json: async () => ({items: [], error: 'fixture diagnostic'})});
+  await setImmediate();
+  assert.equal(paneStatus(app), 'Could not load videos. Please try again.');
+  search('retry invalid JSON');
+  assert.equal(paneStatus(app), 'Loading videos…');
+  requests[1].finishResponse({ok: true, json: async () => { throw new Error('fixture invalid JSON'); }});
+  await setImmediate();
+  assert.equal(paneStatus(app), 'Could not load videos. Please try again.');
+  search('retry bad schema');
+  requests[2].finishResponse({ok: true, json: async () => ({error: 'fixture schema'})});
+  await setImmediate();
+  assert.equal(paneStatus(app), 'Could not load videos. Please try again.');
+  search('retry network');
+  requests[3].reject(new Error('fixture disconnected'));
+  await setImmediate();
+  assert.equal(paneStatus(app), 'Could not load videos. Please try again.');
+  assert.equal(app.links('home-content').length, 0);
 });

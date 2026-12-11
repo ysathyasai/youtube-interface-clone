@@ -74,20 +74,36 @@ document.addEventListener("DOMContentLoaded", () => {
     pane.appendChild(grid);
   };
 
+  const showVideoStatus = (pane, message) => {
+    const status = document.createElement('p');
+    status.classList.add('sample-status');
+    status.setAttribute('role', 'status');
+    pane.innerHTML = '';
+    pane.appendChild(status);
+    status.textContent = message;
+    return status;
+  };
+
   // Home and Search share a pane; an earlier response must not replace a newer one.
   const latestRequestByPane = new WeakMap();
-  const fetchYouTubeVideos = (url, contentElement) => {
+  const fetchYouTubeVideos = async (url, contentElement) => {
     const request = Symbol();
     latestRequestByPane.set(contentElement, request);
+    const status = showVideoStatus(contentElement, 'Loading videos…');
 
-    fetch(url)
-      .then(response => response.json())
-      .then(data => {
-        if (latestRequestByPane.get(contentElement) === request) displayVideos(data.items, contentElement);
-      })
-      .catch(error => {
-        if (latestRequestByPane.get(contentElement) === request) console.error('Error fetching YouTube videos:', error);
-      });
+    try {
+      const response = await fetch(url);
+      if (latestRequestByPane.get(contentElement) !== request) return;
+      if (!response.ok) throw new Error('Video request rejected');
+      const data = await response.json();
+      if (latestRequestByPane.get(contentElement) !== request) return;
+      if (!Array.isArray(data?.items)) throw new Error('Invalid video response');
+      if (!displayVideos(data.items, contentElement)) status.textContent = 'No videos found.';
+    } catch {
+      if (latestRequestByPane.get(contentElement) === request) {
+        status.textContent = 'Could not load videos. Please try again.';
+      }
+    }
   };
 
   const firstThumbnail = (thumbnails, sizes) =>
@@ -99,7 +115,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const displayVideos = (videos, contentElement) => {
     const videoGrid = document.createElement('div');
     videoGrid.classList.add('video-grid');
-    contentElement.innerHTML = '';
 
     // Loop through videos and create video cards
     videos.forEach(video => {
@@ -165,7 +180,10 @@ document.addEventListener("DOMContentLoaded", () => {
       videoGrid.appendChild(videoCard);
     });
 
+    if (!videoGrid.children.length) return false;
+    contentElement.innerHTML = '';
     contentElement.appendChild(videoGrid);
+    return true;
   };
 
   // Function to set active tab and display corresponding content
