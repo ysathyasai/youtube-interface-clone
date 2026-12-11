@@ -72,7 +72,7 @@
           </button>
         </li>
         <li>
-          <button id="settings" type="button">
+          <button id="settings" type="button" aria-haspopup="dialog" aria-controls="settings-modal">
             <span class="material-icons" aria-hidden="true">settings</span>
             <span>Settings</span>
           </button>
@@ -116,29 +116,13 @@
   </div>
 
   <!-- Modal for settings -->
-  <div id="settings-modal" class="modal">
-    <div class="modal-content">
-      <span class="close">&times;</span>
-      <h2>Settings</h2>
-      <ul class="settings-list">
-        <li>                </li>
-        <li>General Settings</li>
-        <li>Video Playback</li>
-        <li>Notifications</li>
-        <li>Privacy Settings</li>
-        <li>Account Settings</li>
-        <li>Connected Devices</li>
-        <li>Download Settings</li>
-        <li>Data Saving</li>
-        <li>Appearance</li>
-        <li>Subscriptions</li>
-        <li>Parental Controls</li>
-        <li>Advanced Settings</li>
-        <li>About</li>
-        <li>YouTube Studio</li>
-      </ul>
-    </div>
-  </div>
+  <dialog id="settings-modal" class="settings-dialog" aria-labelledby="settings-title" aria-describedby="settings-note">
+    <h2 id="settings-title">Settings</h2>
+    <p id="settings-note">This demo does not connect to a YouTube account. Playback, account preferences and notifications are not available here.</p>
+    <form method="dialog">
+      <button type="submit" autofocus>Close</button>
+    </form>
+  </dialog>
 
   <!-- Link to external JavaScript file -->
   <script src="script.js"></script>
