@@ -155,6 +155,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const videoCard = document.createElement('div');
       videoCard.classList.add('video-card');
 
+      // Load the first few cards promptly; let the browser defer later images.
+      const loading = videoGrid.children.length < 4 ? 'eager' : 'lazy';
       const {title: rawTitle, channelTitle: rawChannel, publishedAt, thumbnails} = video.snippet ?? {};
       const title = labelOr(rawTitle, 'Untitled video');
       const channelTitle = labelOr(rawChannel, 'Unknown channel');
@@ -169,6 +171,9 @@ document.addEventListener("DOMContentLoaded", () => {
       thumbnail.classList.add('video-thumbnail');
       if (previewUrl) {
         const preview = document.createElement('img');
+        preview.loading = loading;
+        preview.width = 320;
+        preview.height = 180;
         preview.src = previewUrl;
         preview.alt = title;
         thumbnail.appendChild(preview);
@@ -184,6 +189,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const channelIcon = document.createElement('div');
         channelIcon.classList.add('channel-icon');
         const avatar = document.createElement('img');
+        avatar.loading = loading;
+        avatar.width = 40;
+        avatar.height = 40;
         avatar.src = avatarUrl;
         avatar.alt = channelTitle;
         channelIcon.appendChild(avatar);
