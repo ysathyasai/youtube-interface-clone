@@ -471,3 +471,21 @@ test('A timed-out request leaves loading, cannot render a late result, and can b
   assert.match(app.links('home-content')[0].href, /retryResult/);
   assert.equal(app.timers.size, 0);
 });
+
+test('Later video imagery loads lazily after four valid cards and reserves space', async () => {
+  const app = setup({home: [
+    {id: {playlistId: 'ignored'}, snippet},
+    ...Array.from({length: 6}, (_, i) => ({id: 'fixtureVideo' + i, snippet})),
+  ]});
+  await setImmediate();
+  const links = app.links('home-content');
+  assert.equal(links.length, 6);
+  for (const [index, link] of links.entries()) {
+    const preview = link.children[0].children[0];
+    const channelImage = link.children[1].children[0].children[0];
+    assert.equal(preview.loading, index < 4 ? 'eager' : 'lazy');
+    assert.equal(channelImage.loading, index < 4 ? 'eager' : 'lazy');
+    assert.equal(preview.width / preview.height, 16 / 9);
+    assert.equal(channelImage.width, channelImage.height);
+  }
+});
