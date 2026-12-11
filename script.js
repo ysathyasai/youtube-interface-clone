@@ -141,6 +141,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const labelOr = (value, fallback) =>
     typeof value === 'string' && value.trim() ? value : fallback;
 
+  const showThumbnailPlaceholder = thumbnail => {
+    thumbnail.classList.add('video-thumbnail-placeholder');
+    thumbnail.textContent = 'No thumbnail';
+    thumbnail.setAttribute('aria-hidden', 'true');
+  };
+
   // Function to display videos in the content element
   const displayVideos = (videos, contentElement) => {
     const videoGrid = document.createElement('div');
@@ -173,14 +179,13 @@ document.addEventListener("DOMContentLoaded", () => {
         preview.loading = loading;
         preview.width = 320;
         preview.height = 180;
-        preview.src = previewUrl;
         // The adjacent heading already names the link; the preview is decorative.
         preview.alt = '';
+        preview.addEventListener('error', () => showThumbnailPlaceholder(thumbnail), {once: true});
         thumbnail.appendChild(preview);
+        preview.src = previewUrl;
       } else {
-        thumbnail.classList.add('video-thumbnail-placeholder');
-        thumbnail.textContent = 'No thumbnail';
-        thumbnail.setAttribute('aria-hidden', 'true');
+        showThumbnailPlaceholder(thumbnail);
       }
 
       const info = document.createElement('div');
