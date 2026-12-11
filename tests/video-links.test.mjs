@@ -18,6 +18,9 @@ class Element {
   set innerHTML(value) { this.children = []; this.#markup = value; }
   value = '';
   style = {};
+  open = false;
+  showModal() { this.open = true; }
+  close() { this.open = false; this.handlers.close?.(); }
   classList = {add() {}, remove() {}, toggle() {}};
   addEventListener(name, callback) { this.handlers[name] = callback; }
   attrs = new Map();
@@ -351,4 +354,26 @@ test('Sidebar focuses the active section and restores menu focus on selection or
   assert.equal(prevented, true);
   assert.equal(sidebar.inert, true);
   assert.equal(menu.focused, 2);
+});
+
+test('Settings uses a labeled native dialog with a real close control', () => {
+  const html = readFileSync(new URL('../main.html', import.meta.url), 'utf8');
+  assert.match(html, /<dialog[^>]+id="settings-modal"[^>]+aria-labelledby="settings-title"/);
+  assert.match(html, /<h2 id="settings-title">Settings<\/h2>/);
+  assert.match(html, /<form method="dialog">\s*<button[^>]+type="submit"[^>]+autofocus>Close<\/button>/);
+  assert.match(html, /This demo does not connect to a YouTube account/);
+});
+
+test('Escape gives an open Settings dialog priority and close restores the launcher', () => {
+  const app = setup({demo: true});
+  const menu = app.get('menu-btn');
+  const settings = app.get('settings');
+  const dialog = app.get('settings-modal');
+  app.get('menu-btn').click();
+  settings.click();
+  assert.equal(dialog.open, true);
+  app.windowHandlers.keydown({key: 'Escape', preventDefault() { assert.fail('Do not override native dialog Escape'); }});
+  assert.equal(menu.getAttribute('aria-expanded'), 'true');
+  dialog.close();
+  assert.equal(settings.focused, 1);
 });

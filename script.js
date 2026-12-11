@@ -273,29 +273,17 @@ document.addEventListener("DOMContentLoaded", () => {
     else setSidebarOpen(true);
   });
 
-  // Get references to modal and close button
-  const modal = document.getElementById("settings-modal");
-  const closeModal = document.getElementsByClassName("close")[0];
-
-  // Event listener for settings button to display modal
-  settingsBtn.addEventListener("click", () => {
-    modal.style.display = "block";
+  const settingsDialog = document.getElementById('settings-modal');
+  settingsBtn.addEventListener('click', () => {
+    if (!settingsDialog.open) settingsDialog.showModal();
   });
-
-  // Event listener for close button to hide modal
-  closeModal.addEventListener("click", () => {
-    modal.style.display = "none";
-  });
-
-  // Event listener to hide modal when clicking outside of it
-  window.addEventListener("click", (event) => {
-    if (event.target == modal) {
-      modal.style.display = "none";
-    }
+  settingsDialog.addEventListener('close', () => {
+    if (settingsDialog.open) return;
+    (sidebarOpen ? settingsBtn : menuBtn).focus();
   });
 
   window.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !sidebarOpen || modal.style.display === 'block') return;
+    if (event.key !== 'Escape' || !sidebarOpen || settingsDialog.open) return;
     event.preventDefault();
     closeSidebar();
   });

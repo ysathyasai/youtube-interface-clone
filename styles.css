@@ -305,56 +305,49 @@ p {
   background-color: #f1f1f1;
 }
 
-/* Modal styling */
-.modal {
-  display: none;
-  position: fixed;
-  z-index: 1000;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  background-color: rgba(0, 0, 0, 0.5);
+/* Native modal lives above the sticky header in the browser's top layer. */
+.settings-dialog {
+  margin: auto;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.25rem;
+  border: 1px solid #797979;
+  border-radius: 10px;
+  color: #202020;
 }
 
-.modal-content {
-  background-color: #fff;
-  margin: 15% auto;
-  padding: 20px;
-  border: 1px solid #888;
-  width: 80%;
-  max-width: 600px;
-  border-radius: 8px;
+.settings-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
 }
 
-.close {
-  color: #aaa;
-  float: right;
-  font-size: 28px;
-  font-weight: bold;
+.settings-dialog h2 {
+  margin-bottom: 0.5rem;
+}
+
+.settings-dialog p {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.settings-dialog form {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.settings-dialog button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid #555;
+  border-radius: 4px;
+  background: #fff;
+  color: #202020;
   cursor: pointer;
 }
 
-.close:hover,
-.close:focus {
-  color: #000;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.settings-list {
-  list-style: none;
-  padding: 0;
-}
-
-.settings-list li {
-  padding: 10px 0;
-  border-bottom: 1px solid #ddd;
-}
-
-.settings-list li:last-child {
-  border-bottom: none;
+.settings-dialog button:focus-visible {
+  outline: 2px solid #174b9b;
+  outline-offset: 2px;
 }
 
 /* Keyless sample catalog uses local typography, not remote thumbnails. */
