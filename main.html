@@ -18,12 +18,12 @@
         <img src="https://upload.wikimedia.org/wikipedia/commons/b/b8/YouTube_Logo_2017.svg" alt="YouTube Logo">
       </div>
     </div>
-    <div class="header-center">
-      <input type="text" placeholder="Search" class="search-bar" id="search-input">
-      <button class="search-button" id="search-button">
-        <span class="material-icons">search</span>
+    <form class="header-center" id="search-form" role="search">
+      <input type="search" placeholder="Search" class="search-bar" id="search-input" aria-label="Search videos">
+      <button class="search-button" id="search-button" type="submit" aria-label="Search videos">
+        <span class="material-icons" aria-hidden="true">search</span>
       </button>
-    </div>
+    </form>
     <div class="header-right">
       <span class="material-icons icon">notifications</span>
       <span class="material-icons icon">account_circle</span>

@@ -39,7 +39,7 @@ function setup({home = [], trending = [], respond} = {}) {
     addEventListener(name, callback) { if (name === 'DOMContentLoaded') callback(); },
   };
   runInNewContext(script, {
-    document,
+    document, URL,
     window: {addEventListener() {}},
     console: {error(...args) { errors.push(args); }},
     fetch: async input => {
@@ -50,7 +50,17 @@ function setup({home = [], trending = [], respond} = {}) {
     },
   });
   const markup = id => get(id).children.flatMap(grid => grid.children.map(card => card.innerHTML));
-  return {get, urls, errors, markup};
+  const submitSearch = () => {
+    const formHandler = get('search-form').handlers.submit;
+    if (!formHandler) {
+      get('search-button').click();
+      return false;
+    }
+    let prevented = false;
+    formHandler({preventDefault() { prevented = true; }});
+    return prevented;
+  };
+  return {get, urls, errors, markup, submitSearch};
 }
 
 test('Trending keeps the video resource string ID in the watch link', async () => {
@@ -67,7 +77,7 @@ test('Home and Search accept nested video IDs and request video-only results', a
   const app = setup({home: [{id: {videoId: 'searchAbc01'}, snippet}]});
   await setImmediate();
   app.get('search-input').value = 'fixture';
-  app.get('search-button').click();
+  app.submitSearch();
   await setImmediate();
   assert.equal(app.urls.length, 2);
   assert.ok(app.urls.every(url => url.searchParams.get('type') === 'video'));
@@ -101,7 +111,7 @@ function setupDeferred() {
   const app = setup({respond});
   const search = query => {
     app.get('search-input').value = query;
-    app.get('search-button').click();
+    app.submitSearch();
   };
   return {app, requests, search};
 }
@@ -144,4 +154,29 @@ test('An older failed request does not report an error for the current pane requ
   await setImmediate();
   assert.equal(app.errors.length, 1);
   assert.equal(app.errors[0][1].message, 'Current request failed');
+});
+
+test('Search sends punctuation and Unicode as a single query value', async () => {
+  const app = setup();
+  app.get('search-input').value = '  C++ & café #1  ';
+  app.submitSearch();
+  await setImmediate();
+  const url = app.urls.at(-1);
+  assert.equal(url.searchParams.get('q'), 'C++ & café #1');
+  assert.equal(url.searchParams.get('type'), 'video');
+  assert.equal(url.hash, '');
+  assert.deepEqual([...url.searchParams.keys()].sort(), ['key', 'maxResults', 'part', 'q', 'type']);
+});
+
+test('Search uses one accessible form submit and ignores a blank query', async () => {
+  const html = readFileSync(new URL('../main.html', import.meta.url), 'utf8');
+  assert.match(html, /<form[^>]+id="search-form"[^>]+role="search"/);
+  assert.match(html, /<button[^>]+id="search-button"[^>]+type="submit"[^>]+aria-label="Search videos"/);
+  const app = setup();
+  app.get('search-input').value = '   ';
+  assert.equal(app.submitSearch(), true);
+  assert.equal(app.urls.length, 1);
+  app.get('search-input').value = 'tutorial';
+  assert.equal(app.submitSearch(), true);
+  assert.equal(app.urls.length, 2);
 });
