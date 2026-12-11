@@ -27,7 +27,7 @@ header {
   z-index: 1000;
 }
 
-.menu-icon, .material-icons {
+.menu-icon {
   color: #000;
   font-size: 24px;
   cursor: pointer;
@@ -57,9 +57,20 @@ header {
   outline-offset: -2px;
 }
 
-.logo img {
-  display: block;
-  height: 24px;
+.wordmark {
+  display: grid;
+  color: #202020;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.wordmark strong {
+  font-size: 1rem;
+}
+
+.wordmark small {
+  color: #505050;
+  font-size: 0.75rem;
 }
 
 .header-center {
