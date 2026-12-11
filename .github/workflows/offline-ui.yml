@@ -20,4 +20,7 @@ jobs:
         with:
           node-version: '24'
       - name: Run offline interface tests
-        run: node --test --test-reporter=tap tests/*.test.mjs
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          test -x "$CHROME_BIN"
+          node --test --test-reporter=tap tests/*.test.mjs
