@@ -234,3 +234,38 @@ test('Video titles and channel labels preserve angle brackets and quotes as lite
   assert.equal(title.textContent, metadata.title);
   assert.equal(channel.textContent, metadata.channelTitle);
 });
+
+test('A video with only a medium thumbnail still renders alongside full results', async () => {
+  const app = setup({home: [
+    {id: 'mediumVideo', snippet: {...snippet, thumbnails: {medium: {url: '/medium.png'}}}},
+    {id: 'fullVideo', snippet},
+  ]});
+  await setImmediate();
+  const links = app.links('home-content');
+  assert.deepEqual(links.map(link => new URL(link.href).searchParams.get('v')), ['mediumVideo', 'fullVideo']);
+  assert.equal(links[0].children[0].children[0].src, '/medium.png');
+  assert.equal(links[0].children[1].children[0].children[0].src, '/medium.png');
+  assert.equal(app.errors.length, 0);
+});
+
+test('Missing media and sparse metadata leave readable links and do not stop the grid', async () => {
+  const app = setup({home: [
+    {id: 'sparseVideo', snippet: {title: '   ', publishedAt: 'not a date'}},
+    {id: 'missingSnippet'},
+    {id: 'fullVideo', snippet},
+  ]});
+  await setImmediate();
+  const links = app.links('home-content');
+  assert.equal(links.length, 3);
+  for (const link of links.slice(0, 2)) {
+    const [thumbnail, info] = link.children;
+    assert.equal(thumbnail.children.length, 0);
+    assert.equal(thumbnail.textContent, 'No thumbnail');
+    const labels = info.children.at(-1);
+    assert.equal(labels.children[0].textContent, 'Untitled video');
+    assert.equal(labels.children[1].textContent, 'Unknown channel');
+    assert.equal(labels.children.length, 2);
+  }
+  assert.match(links[2].href, /watch\?v=fullVideo/);
+  assert.equal(app.errors.length, 0);
+});

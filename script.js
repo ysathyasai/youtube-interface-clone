@@ -90,6 +90,11 @@ document.addEventListener("DOMContentLoaded", () => {
       });
   };
 
+  const firstThumbnail = (thumbnails, sizes) =>
+    sizes.map(size => thumbnails?.[size]?.url).find(url => typeof url === 'string' && url.trim());
+  const labelOr = (value, fallback) =>
+    typeof value === 'string' && value.trim() ? value : fallback;
+
   // Function to display videos in the content element
   const displayVideos = (videos, contentElement) => {
     const videoGrid = document.createElement('div');
@@ -105,7 +110,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const videoCard = document.createElement('div');
       videoCard.classList.add('video-card');
 
-      const {title, channelTitle, publishedAt, thumbnails} = video.snippet;
+      const {title: rawTitle, channelTitle: rawChannel, publishedAt, thumbnails} = video.snippet ?? {};
+      const title = labelOr(rawTitle, 'Untitled video');
+      const channelTitle = labelOr(rawChannel, 'Unknown channel');
+      const previewUrl = firstThumbnail(thumbnails, ['high', 'medium', 'default', 'standard', 'maxres']);
+      const avatarUrl = firstThumbnail(thumbnails, ['default', 'medium', 'high', 'standard', 'maxres']);
       const link = document.createElement('a');
       link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
       link.target = '_blank';
@@ -113,19 +122,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const thumbnail = document.createElement('div');
       thumbnail.classList.add('video-thumbnail');
-      const preview = document.createElement('img');
-      preview.src = thumbnails.high.url;
-      preview.alt = title;
-      thumbnail.appendChild(preview);
+      if (previewUrl) {
+        const preview = document.createElement('img');
+        preview.src = previewUrl;
+        preview.alt = title;
+        thumbnail.appendChild(preview);
+      } else {
+        thumbnail.classList.add('video-thumbnail-placeholder');
+        thumbnail.textContent = 'No thumbnail';
+        thumbnail.setAttribute('aria-hidden', 'true');
+      }
 
       const info = document.createElement('div');
       info.classList.add('video-info');
-      const channelIcon = document.createElement('div');
-      channelIcon.classList.add('channel-icon');
-      const avatar = document.createElement('img');
-      avatar.src = thumbnails.default.url;
-      avatar.alt = channelTitle;
-      channelIcon.appendChild(avatar);
+      if (avatarUrl) {
+        const channelIcon = document.createElement('div');
+        channelIcon.classList.add('channel-icon');
+        const avatar = document.createElement('img');
+        avatar.src = avatarUrl;
+        avatar.alt = channelTitle;
+        channelIcon.appendChild(avatar);
+        info.appendChild(channelIcon);
+      }
 
       // API labels are text, never markup.
       const labels = document.createElement('div');
@@ -133,12 +151,13 @@ document.addEventListener("DOMContentLoaded", () => {
       heading.textContent = title;
       const channel = document.createElement('p');
       channel.textContent = channelTitle;
-      const date = document.createElement('p');
-      date.textContent = new Date(publishedAt).toLocaleDateString();
       labels.appendChild(heading);
       labels.appendChild(channel);
-      labels.appendChild(date);
-      info.appendChild(channelIcon);
+      if (typeof publishedAt === 'string' && Number.isFinite(Date.parse(publishedAt))) {
+        const date = document.createElement('p');
+        date.textContent = new Date(publishedAt).toLocaleDateString();
+        labels.appendChild(date);
+      }
       info.appendChild(labels);
       link.appendChild(thumbnail);
       link.appendChild(info);
