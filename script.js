@@ -30,8 +30,49 @@ document.addEventListener("DOMContentLoaded", () => {
     history: historyContent
   };
 
-  // YouTube API key
+  // Leave this placeholder for the sample catalog. Any configured key is public
+  // in the browser; never put a private credential here.
   const apiKey = "USE_YOUR_API_KEY";
+  const useSampleCatalog = !apiKey.trim() || apiKey.trim() === "USE_YOUR_API_KEY";
+  const sampleCatalog = [
+    {title: "C++ vectors explained", channel: "Sample · Code Workshop", tag: "C++"},
+    {title: "Building a CSS grid", channel: "Sample · Layout Lab", tag: "CSS", featured: true},
+    {title: "A walk through the night market", channel: "Sample · City Stories", tag: "City"},
+    {title: "How chess clocks work", channel: "Sample · Board Basics", tag: "Chess", featured: true},
+  ];
+  const renderSampleCards = (pane, videos) => {
+    pane.innerHTML = '';
+    const status = document.createElement('p');
+    status.classList.add('sample-status');
+    status.setAttribute('role', 'status');
+    status.textContent = videos.length
+      ? 'Sample videos · Demo only. No YouTube API key or playback.'
+      : 'No sample videos match. Try C++, CSS, city, or chess.';
+    pane.appendChild(status);
+    if (!videos.length) return;
+    const grid = document.createElement('div');
+    grid.classList.add('video-grid', 'sample-grid');
+    for (const {title, channel, tag} of videos) {
+      const card = document.createElement('article');
+      card.classList.add('video-card', 'sample-card');
+      const thumbnail = document.createElement('div');
+      thumbnail.classList.add('sample-thumbnail');
+      thumbnail.setAttribute('aria-hidden', 'true');
+      thumbnail.textContent = tag;
+      const info = document.createElement('div');
+      info.classList.add('sample-info');
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      const byline = document.createElement('p');
+      byline.textContent = channel;
+      info.appendChild(heading);
+      info.appendChild(byline);
+      card.appendChild(thumbnail);
+      card.appendChild(info);
+      grid.appendChild(card);
+    }
+    pane.appendChild(grid);
+  };
 
   // Home and Search share a pane; an earlier response must not replace a newer one.
   const latestRequestByPane = new WeakMap();
@@ -115,12 +156,16 @@ document.addEventListener("DOMContentLoaded", () => {
   // Event listeners for navigation buttons
   homeBtn.addEventListener("click", () => {
     setActiveTab("home");
-    const url = searchUrl("technology");
-    fetchYouTubeVideos(url, homeContent);
+    if (useSampleCatalog) renderSampleCards(homeContent, sampleCatalog);
+    else fetchYouTubeVideos(searchUrl("technology"), homeContent);
   });
 
   trendingBtn.addEventListener("click", () => {
     setActiveTab("trending");
+    if (useSampleCatalog) {
+      renderSampleCards(trendingContent, sampleCatalog.filter(video => video.featured));
+      return;
+    }
     const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=10&regionCode=US&key=${apiKey}`;
     fetchYouTubeVideos(url, trendingContent);
   });
@@ -175,8 +220,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const query = searchInput.value.trim();
     if (query) {
       setActiveTab("home");
-      const url = searchUrl(query);
-      fetchYouTubeVideos(url, homeContent);
+      if (useSampleCatalog) {
+        const term = query.toLowerCase();
+        renderSampleCards(homeContent, sampleCatalog.filter(video => video.title.toLowerCase().includes(term)));
+      } else {
+        fetchYouTubeVideos(searchUrl(query), homeContent);
+      }
     }
   });
 

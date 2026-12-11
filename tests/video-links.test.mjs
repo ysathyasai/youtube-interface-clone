@@ -19,11 +19,12 @@ class Element {
   value = '';
   classList = {add() {}, remove() {}, toggle() {}};
   addEventListener(name, callback) { this.handlers[name] = callback; }
+  setAttribute() {}
   appendChild(child) { this.children.push(child); }
   click() { this.handlers.click?.(); }
 }
 
-function setup({home = [], trending = [], respond} = {}) {
+function setup({home = [], trending = [], respond, demo = false} = {}) {
   const elements = new Map();
   const urls = [];
   const errors = [];
@@ -38,7 +39,9 @@ function setup({home = [], trending = [], respond} = {}) {
     createElement() { return new Element(); },
     addEventListener(name, callback) { if (name === 'DOMContentLoaded') callback(); },
   };
-  runInNewContext(script, {
+  const source = demo ? script : script.replace(
+    'const apiKey = "USE_YOUR_API_KEY";', 'const apiKey = "fixture-key";');
+  runInNewContext(source, {
     document, URL,
     window: {addEventListener() {}},
     console: {error(...args) { errors.push(args); }},
@@ -179,4 +182,37 @@ test('Search uses one accessible form submit and ignores a blank query', async (
   app.get('search-input').value = 'tutorial';
   assert.equal(app.submitSearch(), true);
   assert.equal(app.urls.length, 2);
+});
+
+function demoCards(app, pane) {
+  const grid = app.get(pane).children[1];
+  return (grid?.children ?? []).map(card => card.children[1].children[0].textContent);
+}
+
+test('Default Home and Trending offer distinct labeled sample cards without an API request', () => {
+  const app = setup({demo: true});
+  assert.equal(app.urls.length, 0);
+  assert.match(app.get('home-content').children[0].textContent, /Sample videos/);
+  const home = demoCards(app, 'home-content');
+  assert.equal(home.length, 4);
+  app.get('trending').click();
+  const trending = demoCards(app, 'trending-content');
+  assert.equal(trending.length, 2);
+  assert.ok(trending.every(title => home.includes(title)));
+  assert.equal(app.urls.length, 0);
+  assert.ok(app.markup('trending-content').every(card => !card.includes('href=')));
+});
+
+test('Keyless Search filters locally, reports no matches, and Home restores the catalog', () => {
+  const app = setup({demo: true});
+  app.get('search-input').value = '  c++  ';
+  app.submitSearch();
+  assert.deepEqual(demoCards(app, 'home-content'), ['C++ vectors explained']);
+  app.get('search-input').value = 'not a sample';
+  app.submitSearch();
+  assert.match(app.get('home-content').children[0].textContent, /No sample videos match/);
+  assert.equal(demoCards(app, 'home-content').length, 0);
+  app.get('home').click();
+  assert.equal(demoCards(app, 'home-content').length, 4);
+  assert.equal(app.urls.length, 0);
 });

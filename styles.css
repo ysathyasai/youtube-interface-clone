@@ -296,3 +296,28 @@ p {
 .settings-list li:last-child {
   border-bottom: none;
 }
+
+/* Keyless sample catalog uses local typography, not remote thumbnails. */
+.sample-status {
+  color: #444;
+  font-size: 0.875rem;
+  margin: 0 0 1rem;
+}
+.sample-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+.sample-card:hover {
+  transform: none;
+}
+.sample-thumbnail {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: #192d3d;
+  color: #f5f8fb;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+.sample-info {
+  padding: 12px;
+}
