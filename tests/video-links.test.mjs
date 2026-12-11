@@ -52,7 +52,8 @@ function setup({home = [], trending = [], respond, demo = false} = {}) {
       return {ok: true, json: async () => ({items: url.pathname.endsWith('/videos') ? trending : home})};
     },
   });
-  const markup = id => get(id).children.flatMap(grid => grid.children.map(card => card.innerHTML));
+  const cards = id => get(id).children.flatMap(grid => grid.children);
+  const links = id => cards(id).flatMap(card => card.children.filter(child => typeof child.href === 'string'));
   const submitSearch = () => {
     const formHandler = get('search-form').handlers.submit;
     if (!formHandler) {
@@ -63,16 +64,17 @@ function setup({home = [], trending = [], respond, demo = false} = {}) {
     formHandler({preventDefault() { prevented = true; }});
     return prevented;
   };
-  return {get, urls, errors, markup, submitSearch};
+  return {get, urls, errors, links, submitSearch};
 }
 
 test('Trending keeps the video resource string ID in the watch link', async () => {
   const app = setup({trending: [{id: 'trendDef001', snippet}]});
   app.get('trending').click();
   await setImmediate();
-  const [card] = app.markup('trending-content');
-  assert.match(card, /href="https:\/\/www\.youtube\.com\/watch\?v=trendDef001"/);
-  assert.match(card, /rel="noopener noreferrer"/);
+  const [link] = app.links('trending-content');
+  assert.equal(link.href, 'https://www.youtube.com/watch?v=trendDef001');
+  assert.equal(link.rel, 'noopener noreferrer');
+  assert.equal(link.target, '_blank');
   assert.equal(app.errors.length, 0);
 });
 
@@ -84,8 +86,8 @@ test('Home and Search accept nested video IDs and request video-only results', a
   await setImmediate();
   assert.equal(app.urls.length, 2);
   assert.ok(app.urls.every(url => url.searchParams.get('type') === 'video'));
-  assert.equal(app.markup('home-content').length, 1);
-  assert.ok(app.markup('home-content').every(card => card.includes('watch?v=searchAbc01')));
+  assert.equal(app.links('home-content').length, 1);
+  assert.ok(app.links('home-content').every(card => card.href === 'https://www.youtube.com/watch?v=searchAbc01'));
 });
 
 test('Non-video and missing IDs do not produce broken watch links', async () => {
@@ -96,9 +98,9 @@ test('Non-video and missing IDs do not produce broken watch links', async () => 
     {id: {videoId: 'validVideo1'}, snippet},
   ]});
   await setImmediate();
-  const cards = app.markup('home-content');
+  const cards = app.links('home-content');
   assert.equal(cards.length, 1);
-  assert.match(cards[0], /watch\?v=validVideo1/);
+  assert.match(cards[0].href, /watch\?v=validVideo1/);
   assert.equal(app.errors.length, 0);
 });
 
@@ -130,8 +132,8 @@ test('Newer Search wins over startup Home and earlier queries in the shared pane
   requests[0].finish('startupHome');
   await setImmediate();
 
-  const [card] = app.markup('home-content');
-  assert.match(card, /watch\?v=latestVideo/);
+  const [card] = app.links('home-content');
+  assert.match(card.href, /watch\?v=latestVideo/);
   assert.equal(app.errors.length, 0);
 });
 
@@ -143,8 +145,8 @@ test('Independent panes keep their own latest pending requests', async () => {
   requests[1].finish('trendDef001');
   requests[0].finish('startupHome');
   await setImmediate();
-  assert.match(app.markup('home-content')[0], /watch\?v=latestVideo/);
-  assert.match(app.markup('trending-content')[0], /watch\?v=trendDef001/);
+  assert.match(app.links('home-content')[0].href, /watch\?v=latestVideo/);
+  assert.match(app.links('trending-content')[0].href, /watch\?v=trendDef001/);
 });
 
 test('An older failed request does not report an error for the current pane request', async () => {
@@ -200,7 +202,7 @@ test('Default Home and Trending offer distinct labeled sample cards without an A
   assert.equal(trending.length, 2);
   assert.ok(trending.every(title => home.includes(title)));
   assert.equal(app.urls.length, 0);
-  assert.ok(app.markup('trending-content').every(card => !card.includes('href=')));
+  assert.equal(app.links('trending-content').length, 0);
 });
 
 test('Keyless Search filters locally, reports no matches, and Home restores the catalog', () => {
@@ -215,4 +217,20 @@ test('Keyless Search filters locally, reports no matches, and Home restores the 
   app.get('home').click();
   assert.equal(demoCards(app, 'home-content').length, 4);
   assert.equal(app.urls.length, 0);
+});
+
+test('Video titles and channel labels preserve angle brackets and quotes as literal text', async () => {
+  const metadata = {...snippet, title: 'C++ vector<int> & "friends"', channelTitle: 'Code <Club> & Co.'};
+  const app = setup({home: [{id: {videoId: 'sampleVideo'}, snippet: metadata}]});
+  await setImmediate();
+  const [grid] = app.get('home-content').children;
+  const [card] = grid.children;
+  const [link] = card.children;
+  assert.ok(link, 'The watch card is built using DOM elements');
+  const [thumbnail, info] = link.children;
+  assert.equal(thumbnail.children[0].alt, metadata.title);
+  assert.equal(info.children[0].children[0].alt, metadata.channelTitle);
+  const [title, channel] = info.children[1].children;
+  assert.equal(title.textContent, metadata.title);
+  assert.equal(channel.textContent, metadata.channelTitle);
 });

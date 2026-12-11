@@ -105,25 +105,44 @@ document.addEventListener("DOMContentLoaded", () => {
       const videoCard = document.createElement('div');
       videoCard.classList.add('video-card');
 
-      const videoLink = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
-      videoCard.innerHTML = `
-        <a href="${videoLink}" target="_blank" rel="noopener noreferrer">
-          <div class="video-thumbnail">
-            <img src="${video.snippet.thumbnails.high.url}" alt="${video.snippet.title}" />
-          </div>
-          <div class="video-info">
-            <div class="channel-icon">
-              <img src="${video.snippet.thumbnails.default.url}" alt="${video.snippet.channelTitle}" />
-            </div>
-            <div>
-              <h3>${video.snippet.title}</h3>
-              <p>${video.snippet.channelTitle}</p>
-              <p>${new Date(video.snippet.publishedAt).toLocaleDateString()}</p>
-            </div>
-          </div>
-        </a>
-      `;
+      const {title, channelTitle, publishedAt, thumbnails} = video.snippet;
+      const link = document.createElement('a');
+      link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
 
+      const thumbnail = document.createElement('div');
+      thumbnail.classList.add('video-thumbnail');
+      const preview = document.createElement('img');
+      preview.src = thumbnails.high.url;
+      preview.alt = title;
+      thumbnail.appendChild(preview);
+
+      const info = document.createElement('div');
+      info.classList.add('video-info');
+      const channelIcon = document.createElement('div');
+      channelIcon.classList.add('channel-icon');
+      const avatar = document.createElement('img');
+      avatar.src = thumbnails.default.url;
+      avatar.alt = channelTitle;
+      channelIcon.appendChild(avatar);
+
+      // API labels are text, never markup.
+      const labels = document.createElement('div');
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      const channel = document.createElement('p');
+      channel.textContent = channelTitle;
+      const date = document.createElement('p');
+      date.textContent = new Date(publishedAt).toLocaleDateString();
+      labels.appendChild(heading);
+      labels.appendChild(channel);
+      labels.appendChild(date);
+      info.appendChild(channelIcon);
+      info.appendChild(labels);
+      link.appendChild(thumbnail);
+      link.appendChild(info);
+      videoCard.appendChild(link);
       videoGrid.appendChild(videoCard);
     });
 
