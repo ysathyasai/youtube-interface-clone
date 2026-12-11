@@ -538,3 +538,12 @@ test('Opening account-only sections preserves their static explanations and send
   }
   assert.equal(app.urls.length, 1, 'Only initial Home loads API results');
 });
+
+test('The demo shell has a local unofficial wordmark and no remote style or image dependencies', () => {
+  const html = readFileSync(new URL('../main.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(html, /<div class="wordmark">\s*<strong>Video Demo<\/strong>\s*<small>Unofficial<\/small>/);
+  assert.doesNotMatch(html, /<(?:link|img|script)\b[^>]+(?:src|href)="(?:https?:)?\/\//i);
+  assert.doesNotMatch(html, /material-icons/);
+  assert.doesNotMatch(css, /(?:url\(\s*['"]?|@import\s+['"])(?:https?:)?\/\//i);
+});

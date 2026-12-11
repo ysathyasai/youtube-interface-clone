@@ -6,8 +6,6 @@
   <title>YouTube Interface Clone</title>
   <!-- Link to external CSS stylesheet -->
   <link rel="stylesheet" href="styles.css">
-  <!-- Link to Google Material Icons for iconography -->
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 </head>
 <body>
   <!-- Header section -->
@@ -18,8 +16,9 @@
           <path d="M4 6h16M4 12h16M4 18h16"></path>
         </svg>
       </button>
-      <div class="logo">
-        <img src="https://upload.wikimedia.org/wikipedia/commons/b/b8/YouTube_Logo_2017.svg" alt="YouTube Logo">
+      <div class="wordmark">
+        <strong>Video Demo</strong>
+        <small>Unofficial</small>
       </div>
     </div>
     <form class="header-center" id="search-form" role="search">
@@ -39,46 +38,38 @@
       <ul>
         <li>
           <button id="home" type="button" class="active" aria-current="true">
-            <span class="material-icons" aria-hidden="true">home</span>
             <span>Home</span>
           </button>
         </li>
         <li>
           <button id="trending" type="button">
-            <span class="material-icons" aria-hidden="true">whatshot</span>
             <span>Trending</span>
           </button>
         </li>
         <li>
           <button id="subscriptions" type="button">
-            <span class="material-icons" aria-hidden="true">subscriptions</span>
             <span>Subscriptions</span>
           </button>
         </li>
         <li>
           <button id="library" type="button">
-            <span class="material-icons" aria-hidden="true">video_library</span>
             <span>Library</span>
           </button>
         </li>
         <li>
           <button id="history" type="button">
-            <span class="material-icons" aria-hidden="true">history</span>
             <span>History</span>
           </button>
         </li>
         <li>
           <button id="settings" type="button" aria-haspopup="dialog" aria-controls="settings-modal">
-            <span class="material-icons" aria-hidden="true">settings</span>
             <span>Settings</span>
           </button>
         </li>
         <li id="help">
-          <span class="material-icons">help</span>
           <span><a href="https://support.google.com/youtube/" target="_blank">Help</a></span>
         </li>
         <li id="feedback">
-          <span class="material-icons">feedback</span>
           <span><a href="https://support.google.com/youtube/answer/4347644" target="_blank">Send Feedback</a></span>
         </li>
       </ul>
