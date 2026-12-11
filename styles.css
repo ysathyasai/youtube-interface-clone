@@ -321,3 +321,12 @@ p {
 .sample-info {
   padding: 12px;
 }
+
+.video-thumbnail-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: #eef1f4;
+  color: #364756;
+  font-size: 0.875rem;
+}
