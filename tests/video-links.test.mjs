@@ -253,9 +253,8 @@ test('Video titles and channel labels preserve angle brackets and quotes as lite
   const [link] = card.children;
   assert.ok(link, 'The watch card is built using DOM elements');
   const [thumbnail, info] = link.children;
-  assert.equal(thumbnail.children[0].alt, metadata.title);
-  assert.equal(info.children[0].children[0].alt, metadata.channelTitle);
-  const [title, channel] = info.children[1].children;
+  assert.equal(thumbnail.children[0].alt, '');
+  const [title, channel] = info.children[0].children;
   assert.equal(title.textContent, metadata.title);
   assert.equal(channel.textContent, metadata.channelTitle);
 });
@@ -269,7 +268,6 @@ test('A video with only a medium thumbnail still renders alongside full results'
   const links = app.links('home-content');
   assert.deepEqual(links.map(link => new URL(link.href).searchParams.get('v')), ['mediumVideo', 'fullVideo']);
   assert.equal(links[0].children[0].children[0].src, '/medium.png');
-  assert.equal(links[0].children[1].children[0].children[0].src, '/medium.png');
   assert.equal(app.errors.length, 0);
 });
 
@@ -482,10 +480,19 @@ test('Later video imagery loads lazily after four valid cards and reserves space
   assert.equal(links.length, 6);
   for (const [index, link] of links.entries()) {
     const preview = link.children[0].children[0];
-    const channelImage = link.children[1].children[0].children[0];
     assert.equal(preview.loading, index < 4 ? 'eager' : 'lazy');
-    assert.equal(channelImage.loading, index < 4 ? 'eager' : 'lazy');
     assert.equal(preview.width / preview.height, 16 / 9);
-    assert.equal(channelImage.width, channelImage.height);
   }
+});
+
+test('A video card has one decorative preview and no bogus channel photo', async () => {
+  const metadata = {...snippet, thumbnails: {high: {url: '/large.png'}, default: {url: '/small.png'}}};
+  const app = setup({home: [{id: 'catalogVideo', snippet: metadata}]});
+  await setImmediate();
+  const [link] = app.links('home-content');
+  const [preview, info] = link.children;
+  assert.equal(info.children.length, 1);
+  assert.equal(info.children[0].children[1].textContent, 'Fixture channel');
+  assert.equal(preview.children[0].alt, '');
+  assert.equal(preview.children[0].src, '/large.png');
 });

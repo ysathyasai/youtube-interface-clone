@@ -265,14 +265,6 @@ header {
   text-align: left;
 }
 
-.channel-icon img {
-  border-radius: 50%;
-  height: 40px;
-  width: 40px;
-  object-fit: cover;
-  margin-right: 10px;
-}
-
 h3 {
   font-size: 14px;
   margin-bottom: 5px;
