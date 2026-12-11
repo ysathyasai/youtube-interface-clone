@@ -88,11 +88,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const feedCache = new Map();
   const feedFreshnessMs = 60_000;
 
-  // Home and Search share a pane; an earlier response must not replace a newer one.
-  const latestRequestByPane = new WeakMap();
+  // Home and Search share a pane. Superseding either must not cancel Trending.
+  const activeRequestByPane = new WeakMap();
+  const requestTimeoutMs = 10_000;
   const fetchYouTubeVideos = async (url, contentElement, feed) => {
-    const request = Symbol();
-    latestRequestByPane.set(contentElement, request);
+    activeRequestByPane.get(contentElement)?.cancel();
+    activeRequestByPane.delete(contentElement);
+
     const cached = feed && feedCache.get(feed);
     if (cached && performance.now() < cached.expiresAt) {
       if (!displayVideos(cached.items, contentElement)) showVideoStatus(contentElement, 'No videos found.');
@@ -100,20 +102,37 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (feed) feedCache.delete(feed);
     const status = showVideoStatus(contentElement, 'Loading videos…');
+    const controller = new AbortController();
+    const request = {
+      cancel() {
+        clearTimeout(timer);
+        controller.abort();
+      }
+    };
+    const isCurrent = () =>
+      activeRequestByPane.get(contentElement) === request && !controller.signal.aborted;
+    activeRequestByPane.set(contentElement, request);
+    const timer = setTimeout(() => {
+      if (!isCurrent()) return;
+      activeRequestByPane.delete(contentElement);
+      controller.abort();
+      status.textContent = 'Video request timed out. Please try again.';
+    }, requestTimeoutMs);
 
     try {
-      const response = await fetch(url);
-      if (latestRequestByPane.get(contentElement) !== request) return;
+      const response = await fetch(url, {signal: controller.signal});
+      if (!isCurrent()) return;
       if (!response.ok) throw new Error('Video request rejected');
       const data = await response.json();
-      if (latestRequestByPane.get(contentElement) !== request) return;
+      if (!isCurrent()) return;
       if (!Array.isArray(data?.items)) throw new Error('Invalid video response');
       if (!displayVideos(data.items, contentElement)) status.textContent = 'No videos found.';
       if (feed) feedCache.set(feed, {items: data.items, expiresAt: performance.now() + feedFreshnessMs});
     } catch {
-      if (latestRequestByPane.get(contentElement) === request) {
-        status.textContent = 'Could not load videos. Please try again.';
-      }
+      if (isCurrent()) status.textContent = 'Could not load videos. Please try again.';
+    } finally {
+      clearTimeout(timer);
+      if (activeRequestByPane.get(contentElement) === request) activeRequestByPane.delete(contentElement);
     }
   };
 
