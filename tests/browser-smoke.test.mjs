@@ -56,52 +56,59 @@ window.addEventListener('load', () => {
 }, {once: true});
 `;
 
-// Chrome DevTools over private pipes; no debugging port or browser package.
-function devtools(browser) {
-  const input = browser.stdio[3];
-  const output = browser.stdio[4];
+async function devtools(profile) {
+  const portFile = join(profile, 'DevToolsActivePort');
+  let port, path;
+  for (let i = 0; i < 80; i++) {
+    try {
+      [port, path] = (await readFile(portFile, 'utf8')).trim().split('\n');
+      if (/^\d+$/.test(port) && path?.startsWith('/devtools/browser/')) break;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    await delay(100);
+  }
+  assert.match(port ?? '', /^\d+$/, 'Chrome did not open its local debugging port');
+  assert.ok(path?.startsWith('/devtools/browser/'));
+  const socket = new WebSocket('ws://127.0.0.1:' + port + path);
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { socket.close(); reject(new Error('Chrome socket timed out')); }, 5_000);
+    socket.addEventListener('open', () => { clearTimeout(timer); resolve(); }, {once: true});
+    socket.addEventListener('error', () => { clearTimeout(timer); reject(new Error('Chrome socket failed')); }, {once: true});
+  });
   const pending = new Map();
   let nextId = 0;
-  let buffer = '';
-  output.setEncoding('utf8');
-  output.on('data', chunk => {
-    buffer += chunk;
-    for (;;) {
-      const end = buffer.indexOf('\0');
-      if (end < 0) break;
-      const message = JSON.parse(buffer.slice(0, end));
-      buffer = buffer.slice(end + 1);
-      const callback = pending.get(message.id);
-      if (callback) callback(message);
-    }
+  socket.addEventListener('message', event => {
+    const message = JSON.parse(event.data);
+    pending.get(message.id)?.(message);
   });
-  browser.once('exit', () => {
-    for (const callback of pending.values()) callback({error: {message: 'Chrome exited'}});
+  socket.addEventListener('close', () => {
+    for (const callback of pending.values()) callback({error: {message: 'Chrome socket closed'}});
   });
-  input.on('error', () => {
-    for (const callback of pending.values()) callback({error: {message: 'Chrome pipe closed'}});
-  });
-  return {send(method, params, sessionId) {
-    return new Promise((resolve, reject) => {
-      const id = ++nextId;
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(new Error('Browser timed out on ' + method));
-      }, 3_000);
-      pending.set(id, message => {
-        clearTimeout(timer);
-        pending.delete(id);
-        if (message.error) reject(new Error(method + ': ' + message.error.message));
-        else resolve(message.result);
+  return {
+    close() { socket.close(); },
+    send(method, params, sessionId) {
+      return new Promise((resolve, reject) => {
+        const id = ++nextId;
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error('Browser timed out on ' + method));
+        }, 5_000);
+        pending.set(id, message => {
+          clearTimeout(timer);
+          pending.delete(id);
+          if (message.error) reject(new Error(method + ': ' + message.error.message));
+          else resolve(message.result);
+        });
+        socket.send(JSON.stringify({id, method, params, sessionId}));
       });
-      input.write(JSON.stringify({id, method, params, sessionId}) + '\0');
-    });
-  }};
+    },
+  };
 }
 
 test('Headless Chrome completes the keyless demo at a 320px viewport', {
   skip: chrome ? false : 'Set CHROME_BIN to run the local browser smoke test',
-  timeout: 25_000,
+  timeout: 35_000,
 }, async () => {
   const files = new Map([
     ['/smoke.js', ['text/javascript', smoke]],
@@ -121,7 +128,7 @@ test('Headless Chrome completes the keyless demo at a 320px viewport', {
     }).end(file[1]);
   });
   const profile = await mkdtemp(join(tmpdir(), 'clone-smoke-'));
-  let browser;
+  let browser, session;
   try {
     await new Promise((resolve, reject) => {
       server.once('error', reject);
@@ -131,10 +138,10 @@ test('Headless Chrome completes the keyless demo at a 320px viewport', {
     browser = spawn(chrome, [
       '--headless', '--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking',
       '--no-first-run', '--no-default-browser-check', '--no-proxy-server',
-      '--user-data-dir=' + profile, '--remote-debugging-pipe', 'about:blank',
-    ], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+      '--user-data-dir=' + profile, '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0', 'about:blank',
+    ], {stdio: 'ignore'});
     await once(browser, 'spawn');
-    const session = devtools(browser);
+    session = await devtools(profile);
     const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
     const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
     await session.send('Emulation.setDeviceMetricsOverride', {width: 320, height: 640, deviceScaleFactor: 1, mobile: false}, sessionId);
@@ -151,6 +158,7 @@ test('Headless Chrome completes the keyless demo at a 320px viewport', {
     }
     assert.equal(result, 'OFFLINE_BROWSER_SMOKE_OK');
   } finally {
+    session?.close();
     if (browser && browser.exitCode === null && browser.signalCode === null) {
       const closed = once(browser, 'close').catch(() => {});
       browser.kill('SIGKILL');
