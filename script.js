@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const libraryBtn = document.getElementById("library");
   const historyBtn = document.getElementById("history");
   const settingsBtn = document.getElementById("settings");
-  const searchButton = document.getElementById("search-button");
+  const searchForm = document.getElementById("search-form");
   const searchInput = document.getElementById("search-input");
 
   // Get references to main content and sidebar
@@ -102,10 +102,20 @@ document.addEventListener("DOMContentLoaded", () => {
     tabContents[activeBtnId].classList.add("active");
   };
 
+  const searchUrl = query => {
+    const url = new URL('https://www.googleapis.com/youtube/v3/search');
+    url.searchParams.set('part', 'snippet');
+    url.searchParams.set('type', 'video');
+    url.searchParams.set('maxResults', '10');
+    url.searchParams.set('q', query);
+    url.searchParams.set('key', apiKey);
+    return url.href;
+  };
+
   // Event listeners for navigation buttons
   homeBtn.addEventListener("click", () => {
     setActiveTab("home");
-    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q=technology&key=${apiKey}`;
+    const url = searchUrl("technology");
     fetchYouTubeVideos(url, homeContent);
   });
 
@@ -159,12 +169,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Event listener for search button to perform search
-  searchButton.addEventListener("click", () => {
+  // Handle keyboard and button search through the same native form.
+  searchForm.addEventListener("submit", event => {
+    event.preventDefault();
     const query = searchInput.value.trim();
     if (query) {
       setActiveTab("home");
-      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q=${query}&key=${apiKey}`;
+      const url = searchUrl(query);
       fetchYouTubeVideos(url, homeContent);
     }
   });
