@@ -14,6 +14,9 @@ class Element {
   children = [];
   handlers = {};
   #markup = '';
+  #text = '';
+  get textContent() { return this.#text; }
+  set textContent(value) { this.children = []; this.#text = value; }
   get innerHTML() { return this.#markup; }
   set innerHTML(value) { this.children = []; this.#markup = value; }
   value = '';
@@ -495,4 +498,22 @@ test('A video card has one decorative preview and no bogus channel photo', async
   assert.equal(info.children[0].children[1].textContent, 'Fixture channel');
   assert.equal(preview.children[0].alt, '');
   assert.equal(preview.children[0].src, '/large.png');
+});
+
+test('A failed thumbnail becomes a local placeholder without replacing its watch link', async () => {
+  const app = setup({home: [{id: 'fixtureVideo', snippet}, {id: 'otherVideo', snippet}]});
+  await setImmediate();
+  const [link, sibling] = app.links('home-content');
+  const [thumbnail, info] = link.children;
+  const [preview] = thumbnail.children;
+  assert.equal(preview.src, '/fixture.png');
+  assert.ok(preview.handlers.error);
+  preview.handlers.error();
+  assert.equal(thumbnail.children.length, 0);
+  assert.equal(thumbnail.textContent, 'No thumbnail');
+  assert.equal(thumbnail.getAttribute('aria-hidden'), 'true');
+  assert.equal(preview.src, '/fixture.png');
+  assert.match(link.href, /fixtureVideo/);
+  assert.equal(info.children[0].children[0].textContent, snippet.title);
+  assert.equal(sibling.children[0].children.length, 1);
 });
