@@ -306,3 +306,11 @@ test('Configured video panes report HTTP, JSON, and network failure without expo
   assert.equal(paneStatus(app), 'Could not load videos. Please try again.');
   assert.equal(app.links('home-content').length, 0);
 });
+
+test('A shared grid track and flexible content shell support narrow video panes', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.video-grid\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill, minmax\(min\(100%, 18rem\), 1fr\)\)/);
+  assert.match(css, /\.main-content\s*\{[^}]*min-width:\s*0\b/);
+  assert.match(css, /@media\s*\(max-width:\s*900px\)\s*\{[^}]*\.main-content\s*\{[^}]*margin-left:\s*0\b/);
+  assert.doesNotMatch(css, /\.sample-grid\s*\{[^}]*grid-template-columns/);
+});
