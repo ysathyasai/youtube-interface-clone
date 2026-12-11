@@ -186,12 +186,30 @@ document.addEventListener("DOMContentLoaded", () => {
     return true;
   };
 
-  // Function to set active tab and display corresponding content
-  const setActiveTab = (activeBtnId) => {
-    document.querySelectorAll(".sidebar ul li").forEach(btn => {
-      btn.classList.remove("active");
-    });
-    document.getElementById(activeBtnId).classList.add("active");
+  let currentSection = 'home';
+  let sidebarOpen = false;
+  const setSidebarOpen = open => {
+    sidebarOpen = open;
+    sidebar.classList.toggle('open', open);
+    sidebar.inert = !open;
+    menuBtn.setAttribute('aria-expanded', String(open));
+    if (open) document.getElementById(currentSection).focus();
+  };
+  const closeSidebar = (restoreFocus = true) => {
+    if (!sidebarOpen) return;
+    setSidebarOpen(false);
+    if (restoreFocus) menuBtn.focus();
+  };
+
+  // Keep the visual pane and navigation's current-section indicator in sync.
+  const setActiveTab = activeBtnId => {
+    const previous = document.getElementById(currentSection);
+    previous.classList.remove('active');
+    previous.removeAttribute('aria-current');
+    const active = document.getElementById(activeBtnId);
+    active.classList.add('active');
+    active.setAttribute('aria-current', 'true');
+    currentSection = activeBtnId;
 
     document.querySelectorAll(".tab-pane").forEach(tab => {
       tab.classList.remove("active");
@@ -212,12 +230,14 @@ document.addEventListener("DOMContentLoaded", () => {
   // Event listeners for navigation buttons
   homeBtn.addEventListener("click", () => {
     setActiveTab("home");
+    closeSidebar();
     if (useSampleCatalog) renderSampleCards(homeContent, sampleCatalog);
     else fetchYouTubeVideos(searchUrl("technology"), homeContent);
   });
 
   trendingBtn.addEventListener("click", () => {
     setActiveTab("trending");
+    closeSidebar();
     if (useSampleCatalog) {
       renderSampleCards(trendingContent, sampleCatalog.filter(video => video.featured));
       return;
@@ -228,25 +248,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
   subscriptionsBtn.addEventListener("click", () => {
     setActiveTab("subscriptions");
+    closeSidebar();
     // Dummy content for subscriptions as actual API requires OAuth for user-specific data
     subscriptionsContent.innerHTML = `<div class="center-content"><h2>Subscriptions</h2><p>Latest videos from channels you follow!</p></div>`;
   });
 
   libraryBtn.addEventListener("click", () => {
     setActiveTab("library");
+    closeSidebar();
     // Dummy content for library as actual API requires OAuth for user-specific data
     libraryContent.innerHTML = `<div class="center-content"><h2>Library</h2><p>Your saved videos and playlists.</p></div>`;
   });
 
   historyBtn.addEventListener("click", () => {
     setActiveTab("history");
+    closeSidebar();
     // Dummy content for history as actual API requires OAuth for user-specific data
     historyContent.innerHTML = `<div class="center-content"><h2>History</h2><p>Your history</p></div>`;
   });
 
   // Event listener for menu button to toggle sidebar
   menuBtn.addEventListener("click", () => {
-    sidebar.classList.toggle("open");
+    if (sidebarOpen) closeSidebar();
+    else setSidebarOpen(true);
   });
 
   // Get references to modal and close button
@@ -270,12 +294,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !sidebarOpen || modal.style.display === 'block') return;
+    event.preventDefault();
+    closeSidebar();
+  });
+
   // Handle keyboard and button search through the same native form.
   searchForm.addEventListener("submit", event => {
     event.preventDefault();
     const query = searchInput.value.trim();
     if (query) {
       setActiveTab("home");
+      closeSidebar(false);
       if (useSampleCatalog) {
         const term = query.toLowerCase();
         renderSampleCards(homeContent, sampleCatalog.filter(video => video.title.toLowerCase().includes(term)));

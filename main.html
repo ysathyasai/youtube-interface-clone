@@ -13,7 +13,11 @@
   <!-- Header section -->
   <header>
     <div class="header-left">
-      <span class="material-icons menu-icon" id="menu-btn">menu</span>
+      <button class="menu-icon" id="menu-btn" type="button" aria-label="Browse sections" aria-controls="sidebar" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+      </button>
       <div class="logo">
         <img src="https://upload.wikimedia.org/wikipedia/commons/b/b8/YouTube_Logo_2017.svg" alt="YouTube Logo">
       </div>
@@ -35,31 +39,43 @@
 
   <!-- Main container for sidebar and main content -->
   <div class="container">
-    <aside class="sidebar" id="sidebar">
+    <nav class="sidebar" id="sidebar" aria-label="Video sections" inert>
       <ul>
-        <li id="home" class="active">
-          <span class="material-icons">home</span>
-          <span>Home</span>
+        <li>
+          <button id="home" type="button" class="active" aria-current="true">
+            <span class="material-icons" aria-hidden="true">home</span>
+            <span>Home</span>
+          </button>
         </li>
-        <li id="trending">
-          <span class="material-icons">whatshot</span>
-          <span>Trending</span>
+        <li>
+          <button id="trending" type="button">
+            <span class="material-icons" aria-hidden="true">whatshot</span>
+            <span>Trending</span>
+          </button>
         </li>
-        <li id="subscriptions">
-          <span class="material-icons">subscriptions</span>
-          <span>Subscriptions</span>
+        <li>
+          <button id="subscriptions" type="button">
+            <span class="material-icons" aria-hidden="true">subscriptions</span>
+            <span>Subscriptions</span>
+          </button>
         </li>
-        <li id="library">
-          <span class="material-icons">video_library</span>
-          <span>Library</span>
+        <li>
+          <button id="library" type="button">
+            <span class="material-icons" aria-hidden="true">video_library</span>
+            <span>Library</span>
+          </button>
         </li>
-        <li id="history">
-          <span class="material-icons">history</span>
-          <span>History</span>
+        <li>
+          <button id="history" type="button">
+            <span class="material-icons" aria-hidden="true">history</span>
+            <span>History</span>
+          </button>
         </li>
-        <li id="settings">
-          <span class="material-icons">settings</span>
-          <span>Settings</span>
+        <li>
+          <button id="settings" type="button">
+            <span class="material-icons" aria-hidden="true">settings</span>
+            <span>Settings</span>
+          </button>
         </li>
         <li id="help">
           <span class="material-icons">help</span>
@@ -70,7 +86,7 @@
           <span><a href="https://support.google.com/youtube/answer/4347644" target="_blank">Send Feedback</a></span>
         </li>
       </ul>
-    </aside>
+    </nav>
 
     <main class="main-content" id="main-content">
       <!-- Tab content for different sections -->
