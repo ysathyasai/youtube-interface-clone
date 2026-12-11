@@ -17,9 +17,14 @@ class Element {
   get innerHTML() { return this.#markup; }
   set innerHTML(value) { this.children = []; this.#markup = value; }
   value = '';
+  style = {};
   classList = {add() {}, remove() {}, toggle() {}};
   addEventListener(name, callback) { this.handlers[name] = callback; }
-  setAttribute() {}
+  attrs = new Map();
+  setAttribute(name, value) { this.attrs.set(name, value); }
+  getAttribute(name) { return this.attrs.get(name); }
+  removeAttribute(name) { this.attrs.delete(name); }
+  focus() { this.focused = (this.focused ?? 0) + 1; }
   appendChild(child) { this.children.push(child); }
   click() { this.handlers.click?.(); }
 }
@@ -39,11 +44,12 @@ function setup({home = [], trending = [], respond, demo = false} = {}) {
     createElement() { return new Element(); },
     addEventListener(name, callback) { if (name === 'DOMContentLoaded') callback(); },
   };
+  const windowHandlers = {};
   const source = demo ? script : script.replace(
     'const apiKey = "USE_YOUR_API_KEY";', 'const apiKey = "fixture-key";');
   runInNewContext(source, {
     document, URL,
-    window: {addEventListener() {}},
+    window: {addEventListener(name, listener) { windowHandlers[name] = listener; }},
     console: {error(...args) { errors.push(args); }},
     fetch: async input => {
       const url = new URL(input);
@@ -64,7 +70,7 @@ function setup({home = [], trending = [], respond, demo = false} = {}) {
     formHandler({preventDefault() { prevented = true; }});
     return prevented;
   };
-  return {get, urls, errors, links, submitSearch};
+  return {get, urls, errors, links, submitSearch, windowHandlers};
 }
 
 test('Trending keeps the video resource string ID in the watch link', async () => {
@@ -313,4 +319,36 @@ test('A shared grid track and flexible content shell support narrow video panes'
   assert.match(css, /\.main-content\s*\{[^}]*min-width:\s*0\b/);
   assert.match(css, /@media\s*\(max-width:\s*900px\)\s*\{[^}]*\.main-content\s*\{[^}]*margin-left:\s*0\b/);
   assert.doesNotMatch(css, /\.sample-grid\s*\{[^}]*grid-template-columns/);
+});
+
+test('Sidebar exposes native buttons and labels its closed state', () => {
+  const html = readFileSync(new URL('../main.html', import.meta.url), 'utf8');
+  assert.match(html, /<button[^>]+id="menu-btn"[^>]+type="button"[^>]+aria-controls="sidebar"[^>]+aria-expanded="false"/);
+  assert.match(html, /<nav[^>]+id="sidebar"[^>]+inert/);
+  for (const id of ['home', 'trending', 'subscriptions', 'library', 'history', 'settings']) {
+    assert.match(html, new RegExp('<button[^>]+id="' + id + '"[^>]+type="button"'));
+  }
+});
+
+test('Sidebar focuses the active section and restores menu focus on selection or Escape', () => {
+  const app = setup({demo: true});
+  const menu = app.get('menu-btn');
+  const sidebar = app.get('sidebar');
+  menu.click();
+  assert.equal(menu.getAttribute('aria-expanded'), 'true');
+  assert.equal(sidebar.inert, false);
+  assert.equal(app.get('home').focused, 1);
+  app.get('trending').click();
+  assert.equal(menu.getAttribute('aria-expanded'), 'false');
+  assert.equal(sidebar.inert, true);
+  assert.equal(menu.focused, 1);
+  assert.equal(app.get('trending').getAttribute('aria-current'), 'true');
+  assert.equal(app.get('home').getAttribute('aria-current'), undefined);
+  menu.click();
+  assert.equal(app.get('trending').focused, 1);
+  let prevented = false;
+  app.windowHandlers.keydown({key: 'Escape', preventDefault() { prevented = true; }});
+  assert.equal(prevented, true);
+  assert.equal(sidebar.inert, true);
+  assert.equal(menu.focused, 2);
 });

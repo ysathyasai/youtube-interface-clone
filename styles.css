@@ -40,6 +40,23 @@ header {
   gap: 8px;
 }
 
+.menu-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.menu-icon:focus-visible,
+.sidebar button:focus-visible,
+.sidebar a:focus-visible {
+  outline: 2px solid #174b9b;
+  outline-offset: -2px;
+}
+
 .logo img {
   display: block;
   height: 24px;
@@ -99,10 +116,12 @@ header {
   overflow-y: auto;
   box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
   transform: translateX(-250px);
+  visibility: hidden;
   transition: transform 0.3s ease;
 }
 
 .sidebar.open {
+  visibility: visible;
   transform: translateX(0);
 }
 
@@ -127,7 +146,24 @@ header {
   font-size: 14px;
 }
 
-.sidebar ul li.active {
+.sidebar ul li:has(> button) {
+  padding: 0;
+}
+
+.sidebar ul li button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar ul li button.active {
   background-color: #e0e0e0;
 }
 
