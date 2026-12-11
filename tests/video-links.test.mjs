@@ -36,6 +36,17 @@ function setup({home = [], trending = [], respond, demo = false, now = () => 0} 
   const elements = new Map();
   const urls = [];
   const errors = [];
+  const timers = new Map();
+  let nextTimer = 0, clock = 0;
+  const advanceTime = ms => {
+    clock += ms;
+    for (const [timer, {callback, deadline}] of timers) {
+      if (deadline <= clock) {
+        timers.delete(timer);
+        callback();
+      }
+    }
+  };
   const get = id => {
     if (!elements.has(id)) elements.set(id, new Element());
     return elements.get(id);
@@ -51,13 +62,15 @@ function setup({home = [], trending = [], respond, demo = false, now = () => 0} 
   const source = demo ? script : script.replace(
     'const apiKey = "USE_YOUR_API_KEY";', 'const apiKey = "fixture-key";');
   runInNewContext(source, {
-    document, URL, performance: {now},
+    document, URL, performance: {now}, AbortController,
+    setTimeout(callback, ms) { const id = ++nextTimer; timers.set(id, {callback, deadline: clock + ms}); return id; },
+    clearTimeout(id) { timers.delete(id); },
     window: {addEventListener(name, listener) { windowHandlers[name] = listener; }},
     console: {error(...args) { errors.push(args); }},
-    fetch: async input => {
+    fetch: async (input, options) => {
       const url = new URL(input);
       urls.push(url);
-      if (respond) return respond(url);
+      if (respond) return respond(url, options?.signal);
       return {ok: true, json: async () => ({items: url.pathname.endsWith('/videos') ? trending : home})};
     },
   });
@@ -73,7 +86,7 @@ function setup({home = [], trending = [], respond, demo = false, now = () => 0} 
     formHandler({preventDefault() { prevented = true; }});
     return prevented;
   };
-  return {get, urls, errors, links, submitSearch, windowHandlers};
+  return {get, urls, errors, links, submitSearch, windowHandlers, advanceTime, timers};
 }
 
 test('Trending keeps the video resource string ID in the watch link', async () => {
@@ -115,9 +128,10 @@ test('Non-video and missing IDs do not produce broken watch links', async () => 
 
 function setupDeferred(options = {}) {
   const requests = [];
-  const respond = url => new Promise((resolve, reject) => {
+  const respond = (url, signal) => new Promise((resolve, reject) => {
     requests.push({
       url,
+      signal,
       reject,
       finishResponse(response) { resolve(response); },
       finishItems(items) { resolve({ok: true, json: async () => ({items})}); },
@@ -421,4 +435,39 @@ test('Failed configured feeds can be retried immediately', async () => {
   requests[1].finish('retryHome');
   await setImmediate();
   assert.match(app.links('home-content')[0].href, /retryHome/);
+});
+
+test('A new Search aborts the old same-pane request but leaves Trending running', async () => {
+  const {app, requests, search} = setupDeferred();
+  app.get('trending').click();
+  search('second query');
+  assert.equal(requests[0].signal?.aborted, true);
+  assert.equal(requests[1].signal?.aborted, false);
+  assert.equal(requests[2].signal?.aborted, false);
+  assert.equal(app.timers.size, 2);
+  requests[0].reject(new Error('Superseded fixture'));
+  requests[1].finish('trendResult');
+  requests[2].finish('searchResult');
+  await setImmediate();
+  assert.match(app.links('home-content')[0].href, /searchResult/);
+  assert.match(app.links('trending-content')[0].href, /trendResult/);
+  assert.equal(app.timers.size, 0);
+});
+
+test('A timed-out request leaves loading, cannot render a late result, and can be retried', async () => {
+  const {app, requests, search} = setupDeferred();
+  app.advanceTime(9_999);
+  assert.equal(paneStatus(app), 'Loading videos…');
+  app.advanceTime(1);
+  assert.equal(requests[0].signal?.aborted, true);
+  assert.equal(paneStatus(app), 'Video request timed out. Please try again.');
+  requests[0].finish('lateResult');
+  await setImmediate();
+  assert.equal(app.links('home-content').length, 0);
+  assert.equal(paneStatus(app), 'Video request timed out. Please try again.');
+  search('retry query');
+  requests[1].finish('retryResult');
+  await setImmediate();
+  assert.match(app.links('home-content')[0].href, /retryResult/);
+  assert.equal(app.timers.size, 0);
 });
