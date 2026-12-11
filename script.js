@@ -49,12 +49,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Loop through videos and create video cards
     videos.forEach(video => {
+      // Search uses id.videoId; a videos resource (Trending) has a string ID.
+      const videoId = typeof video?.id === 'string' ? video.id : video?.id?.videoId;
+      if (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]+$/.test(videoId)) return;
+
       const videoCard = document.createElement('div');
       videoCard.classList.add('video-card');
 
-      const videoLink = `https://www.youtube.com/watch?v=${video.id.videoId}`;
+      const videoLink = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
       videoCard.innerHTML = `
-        <a href="${videoLink}" target="_blank">
+        <a href="${videoLink}" target="_blank" rel="noopener noreferrer">
           <div class="video-thumbnail">
             <img src="${video.snippet.thumbnails.high.url}" alt="${video.snippet.title}" />
           </div>
@@ -93,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Event listeners for navigation buttons
   homeBtn.addEventListener("click", () => {
     setActiveTab("home");
-    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=10&q=technology&key=${apiKey}`;
+    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q=technology&key=${apiKey}`;
     fetchYouTubeVideos(url, homeContent);
   });
 
@@ -152,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const query = searchInput.value.trim();
     if (query) {
       setActiveTab("home");
-      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=10&q=${query}&key=${apiKey}`;
+      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q=${query}&key=${apiKey}`;
       fetchYouTubeVideos(url, homeContent);
     }
   });
