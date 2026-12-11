@@ -161,7 +161,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const title = labelOr(rawTitle, 'Untitled video');
       const channelTitle = labelOr(rawChannel, 'Unknown channel');
       const previewUrl = firstThumbnail(thumbnails, ['high', 'medium', 'default', 'standard', 'maxres']);
-      const avatarUrl = firstThumbnail(thumbnails, ['default', 'medium', 'high', 'standard', 'maxres']);
       const link = document.createElement('a');
       link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
       link.target = '_blank';
@@ -175,7 +174,8 @@ document.addEventListener("DOMContentLoaded", () => {
         preview.width = 320;
         preview.height = 180;
         preview.src = previewUrl;
-        preview.alt = title;
+        // The adjacent heading already names the link; the preview is decorative.
+        preview.alt = '';
         thumbnail.appendChild(preview);
       } else {
         thumbnail.classList.add('video-thumbnail-placeholder');
@@ -185,19 +185,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const info = document.createElement('div');
       info.classList.add('video-info');
-      if (avatarUrl) {
-        const channelIcon = document.createElement('div');
-        channelIcon.classList.add('channel-icon');
-        const avatar = document.createElement('img');
-        avatar.loading = loading;
-        avatar.width = 40;
-        avatar.height = 40;
-        avatar.src = avatarUrl;
-        avatar.alt = channelTitle;
-        channelIcon.appendChild(avatar);
-        info.appendChild(channelIcon);
-      }
-
       // API labels are text, never markup.
       const labels = document.createElement('div');
       const heading = document.createElement('h3');
