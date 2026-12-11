@@ -517,3 +517,24 @@ test('A failed thumbnail becomes a local placeholder without replacing its watch
   assert.equal(info.children[0].children[0].textContent, snippet.title);
   assert.equal(sibling.children[0].children.length, 1);
 });
+
+test('Account-only sections state what the demo does not provide', () => {
+  const html = readFileSync(new URL('../main.html', import.meta.url), 'utf8');
+  assert.match(html, /<h2>Subscriptions<\/h2>\s*<p>This demo does not sign in to YouTube or load subscriptions\.<\/p>/);
+  assert.match(html, /<h2>Library<\/h2>\s*<p>This demo does not save videos or load your playlists\.<\/p>/);
+  assert.match(html, /<h2>History<\/h2>\s*<p>This demo does not record or load YouTube watch history\.<\/p>/);
+  assert.doesNotMatch(html, /account_circle/);
+});
+
+test('Opening account-only sections preserves their static explanations and sends no API request', async () => {
+  const app = setup();
+  await setImmediate();
+  for (const section of ['subscriptions', 'library', 'history']) {
+    const pane = app.get(section + '-content');
+    pane.innerHTML = 'fixture static content';
+    app.get(section).click();
+    assert.equal(pane.innerHTML, 'fixture static content');
+    assert.equal(app.get(section).getAttribute('aria-current'), 'true');
+  }
+  assert.equal(app.urls.length, 1, 'Only initial Home loads API results');
+});

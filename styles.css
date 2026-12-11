@@ -98,12 +98,6 @@ header {
   display: block;
 }
 
-.icon {
-  font-size: 24px;
-  margin-left: 20px;
-  cursor: pointer;
-}
-
 /* Sidebar styling */
 .sidebar {
   width: 240px;
@@ -392,9 +386,6 @@ p {
   header {
     padding: 8px 10px;
     gap: 8px;
-  }
-  .header-right {
-    display: none;
   }
   .main-content {
     padding: 12px;
