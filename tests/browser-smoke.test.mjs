@@ -9,6 +9,7 @@ import test from 'node:test';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const chrome = process.env.CHROME_BIN;
+const runBrowser = process.env.RUN_BROWSER_SMOKE === "1";
 const marker = '<output id="smoke-result" hidden>waiting</output><script src="/smoke.js"></script>';
 const smoke = `
 const output = document.querySelector('#smoke-result');
@@ -107,9 +108,10 @@ async function devtools(profile) {
 }
 
 test('Headless Chrome completes the keyless demo at a 320px viewport', {
-  skip: chrome ? false : 'Set CHROME_BIN to run the local browser smoke test',
+  skip: runBrowser ? false : 'Set RUN_BROWSER_SMOKE=1 and CHROME_BIN to run the local browser smoke test',
   timeout: 35_000,
 }, async () => {
+  assert.ok(chrome, "CHROME_BIN must point to a Chrome/Chromium executable");
   const files = new Map([
     ['/smoke.js', ['text/javascript', smoke]],
     ...await Promise.all([
